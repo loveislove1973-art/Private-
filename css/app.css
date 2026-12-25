@@ -149,3 +149,13 @@ tr:hover td{background:#fff8ef}
 .vendor-line{font-weight:900}
 @media(max-width:520px){.vendor-brand img{width:44px;height:44px}}
 @media print{.vendor-brand img{width:40px;height:40px}}
+
+.demo-banner-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.demo-scenarios p{line-height:1.9;color:var(--muted)}
+.demo-statuses{display:flex;gap:.45rem;flex-wrap:wrap;margin:.8rem 0}
+.demo-preview{display:grid;gap:1rem}
+.demo-preview-head{display:flex;justify-content:space-between;gap:1rem;align-items:flex-start}
+.demo-preview-head b{font-size:1.35rem;display:block}
+.demo-preview-head span{color:var(--muted);line-height:1.7}
+.demo-preview .table-wrap table{min-width:620px}
+@media(max-width:700px){.demo-preview-head{flex-direction:column}.demo-banner-actions .btn{flex:1}}
