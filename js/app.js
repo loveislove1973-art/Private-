@@ -253,7 +253,7 @@ function renderDashboard(){
 function setting(key,fallback){const s=(state.data.settings||[]).find(x=>x.key===key);return s?Number(s.value):fallback}
 function renderReports(){
  const emps=state.data.employees||[];
- $("#content").innerHTML=`<div class="report-credit"><span>تصميم وبرمجة التقارير: <b>المهندسة فاتن السعيد البيلي</b></span><small dir="ltr">Eng. Faten Elsaid Elbeyaly</small></div><div class="grid two">
+ $("#content").innerHTML=`<div class="report-credit"><span>فاتن للحلول البرمجية · تصميم وبرمجة التقارير: <b>المهندسة فاتن السعيد البيلي</b></span><small dir="ltr">Eng. Faten Elsaid Elbeyaly</small></div><div class="grid two">
  <div class="card"><h3>تقارير جاهزة</h3><div class="report-list">
  ${[["employees","كشف العاملين"],["contracts","العقود وحالة قوى"],["iqamas","الإقامات القريبة من الانتهاء"],["work_permits","رخص العمل والمقابل المالي"],["gosi","التأمينات الاجتماعية"],["medical","التأمين الطبي والمعالون"],["attendance","الحضور والغياب"],["leaves","الإجازات"],["payroll","مسير الرواتب وحماية الأجور"],["alerts","كل التنبيهات"],["audit","سجل التدقيق"]].filter(x=>canModule(x[0])||x[0]==="audit"&&state.user.role==="admin").map(x=>`<button class="btn report-btn" data-report="${x[0]}"><span>${x[1]}</span><span>CSV / طباعة ←</span></button>`).join("")}
  </div><p class="muted">التصدير متاح لمن له صلاحية تعديل القسم فقط، وراجع البيانات الحساسة قبل مشاركتها.</p></div>
@@ -649,8 +649,8 @@ async function logWhatsApp(it){
 }
 function renderAbout(){
  $("#content").innerHTML=`<div class="grid two about-grid">
-  <section class="card about-card"><div class="about-icon">💡</div><h3>فكرة وإشراف</h3><p class="about-name">السعيد محمد عبدالعزيز البيلي</p><p class="muted">مشرف القدرات والتحصيل الدراسي.</p></section>
-  <section class="card about-card"><div class="about-icon">💻</div><h3>تصميم وبرمجة</h3><p class="about-name">المهندسة فاتن السعيد البيلي</p><p class="about-name-en" dir="ltr">Eng. Faten Elsaid Elbeyaly</p><p class="muted">مهندسة برمجيات Flutter.</p></section>
+  <section class="card about-card"><div class="about-icon">🏢</div><h3>فاتن للحلول البرمجية</h3><p class="about-name">المهندسة فاتن السعيد البيلي</p><p class="about-name-en" dir="ltr">Faten Software Solutions</p><p class="muted">الإدارة والتصميم والبرمجة.</p></section>
+  <section class="card about-card"><div class="about-icon">💻</div><h3>تصميم وبرمجة</h3><p class="about-name">المهندسة فاتن السعيد البيلي</p><p class="about-name-en" dir="ltr">Eng. Faten Elsaid Elbeyaly</p><p class="muted">مهندسة برمجيات Flutter، ومديرة فاتن للحلول البرمجية.</p><p class="about-name-en" dir="ltr">Faten Software Solutions</p></section>
  </div>
  <section class="card about-system"><h3>نظام شؤون العاملين</h3><p>نظام ويب لـ${esc(companyName())} لإدارة ملفات العاملين والعقود والإقامات والتأمينات والحضور والإجازات والرواتب والتقارير بصلاحيات وسجل تدقيق.</p><p><a class="btn" href="brochure.html" target="_blank" rel="noopener">📄 فتح البروشور التعريفي</a></p></section>`;
 }
@@ -666,7 +666,7 @@ function openDemoIdentity(){const id=currentIdentity();$("#modalTitle").textCont
 function render(){
  if(!canModule(state.module))state.module="dashboard";
  renderNav();const m=MODULES[state.module];$("#pageTitle").textContent=m.icon+" "+m.title;document.title=m.title+" | شؤون العاملين | "+companyName();$("#printTitle").textContent=m.title;$("#printDate").textContent=new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
- $("#pageSub").textContent=state.module==="dashboard"?"نظرة سريعة على العاملين والتنبيهات والرواتب":state.module==="reports"?"تقارير وحاسبات التأمينات ونهاية الخدمة والإضافي":state.module==="about"?"فكرة وإشراف وتصميم وبرمجة النظام":state.module==="users"?"إضافة المستخدمين والأدوار والصلاحيات التفصيلية ونطاق الفرع والقسم":state.module==="whatsapp"?"قوالب جاهزة وروابط واتساب للعاملين مع سجل إرسال يدوي":"بحث وإضافة وتعديل وتصدير وطباعة";
+ $("#pageSub").textContent=state.module==="dashboard"?"نظرة سريعة على العاملين والتنبيهات والرواتب":state.module==="reports"?"تقارير وحاسبات التأمينات ونهاية الخدمة والإضافي":state.module==="about"?"فاتن للحلول البرمجية · إدارة وتصميم وبرمجة: المهندسة فاتن السعيد البيلي":state.module==="users"?"إضافة المستخدمين والأدوار والصلاحيات التفصيلية ونطاق الفرع والقسم":state.module==="whatsapp"?"قوالب جاهزة وروابط واتساب للعاملين مع سجل إرسال يدوي":"بحث وإضافة وتعديل وتصدير وطباعة";
  if(state.module==="dashboard")renderDashboard();else if(state.module==="reports")renderReports();else if(state.module==="about")renderAbout();else if(state.module==="users")renderUsers();else if(state.module==="whatsapp")renderWhatsApp();else renderList(state.module);
 }
 async function enterApp(user,data){
