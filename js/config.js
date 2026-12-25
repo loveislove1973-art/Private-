@@ -3,8 +3,8 @@
 // يستطيع مدير النظام تغيير الاسم والشعار والهواتف من داخل النظام:
 // «مديرو النظام والصلاحيات» ← «إعدادات الشركة»، وتُحفظ في إعدادات الخادم
 // وفي متصفحه محليًا لتظهر على صفحة الدخول والطباعة والبروشور.
-// النسخة البرايفت مربوطة بخادم Google Apps Script الخاص بها على
-// Google Sheet صاحب المشروع، والوضع التجريبي مقفول.
+// النسخة التسويقية مربوطة بخادم Google Apps Script الخاص بها على
+// Google Sheet صاحب المشروع، مع دخول تجريبي محلي للتصفح فقط ببيانات وهمية.
 window.HR_CONFIG = {
   API_URL: "https://script.google.com/macros/s/AKfycbxRD6qsJcWRB4YjXhOIQ7vzcqv0f-IEKWjKkyMP774_RWvwmI5UFvHOdYxhHZ-hdtFJ/exec",
   COMPANY_NAME: "اسم الشركة",
@@ -13,5 +13,11 @@ window.HR_CONFIG = {
   COMPANY_PHONE: "",
   COMPANY_MOBILE: "",
   COMPANY_WHATSAPP: "",
-  DEMO_MODE: false
+  COMPANY_ADDRESS: "",
+  COMPANY_EMAIL: "",
+  COMPANY_CR: "",
+  COMPANY_TAX_NO: "",
+  COMPANY_WEBSITE: "",
+  DEMO_MODE: false,
+  DEMO_BROWSE: true
 };

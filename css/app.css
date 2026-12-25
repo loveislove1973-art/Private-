@@ -137,3 +137,6 @@ tr:hover td{background:#fff8ef}
 .identity-logo{width:150px;height:150px;padding:8px}
 @media(max-width:760px){.identity-layout{grid-template-columns:1fr}.identity-preview{justify-items:center}}
 @media print{.brochure-link,.side-brochure{display:none!important}}
+.demo-banner{display:flex;gap:1rem;align-items:center;justify-content:space-between;margin:0 0 1rem;padding:.85rem 1rem;border:1px solid #e8b84b;border-radius:16px;background:#fff7df;color:#5b4300}
+.nav-btn.locked{opacity:.72}.nav-btn.locked small{background:#f3e2b3;color:#7a5200}
+@media(max-width:700px){.demo-banner{align-items:stretch;flex-direction:column}}

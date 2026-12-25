@@ -52,31 +52,35 @@ const PERM_MODULES=Object.keys(MODULES).filter(k=>!["dashboard","about"].include
 function parsePerms(v){if(!v)return null;if(typeof v==="object")return v;try{const o=JSON.parse(v);return o&&typeof o==="object"?o:null}catch(e){return null}}
 function defaultPerms(role){const o={};(ROLE_MODULES[role]||[]).forEach(m=>{if(m!=="dashboard"&&m!=="about")o[m]=(role==="viewer"||m==="audit")?"view":"edit"});return o}
 function userPerms(u=state.user){if(!u)return{};if(u.role==="admin"){const o={};PERM_MODULES.forEach(m=>o[m]="edit");return o}return parsePerms(u.permissions)||defaultPerms(u.role)}
-let state={user:null,module:"dashboard",data:{},search:"",statusFilter:"",token:sessionStorage.getItem("hr_token")||""};
+let state={user:null,module:"dashboard",data:{},search:"",statusFilter:"",token:sessionStorage.getItem("hr_token")||"",demoBrowse:false};
+const DEMO_OPEN_MODULES=["dashboard","employees","alerts","reports","about"];
 const apiMode=()=>Boolean(window.HR_CONFIG?.API_URL);const demoMode=()=>!apiMode()&&window.HR_CONFIG?.DEMO_MODE===true;
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.remove("hidden");setTimeout(()=>t.classList.add("hidden"),3600)}
 function empName(id){const e=(state.data.employees||[]).find(x=>x.id===id);return e?e.name_ar:"—"}
-function canEdit(m){if(!state.user)return false;if(state.user.role==="admin")return true;if(m==="users"||m==="audit"||m==="settings")return false;if(m)return userPerms()[m]==="edit";return Object.values(userPerms()).includes("edit")}
-function canModule(m){if(!state.user)return false;if(m==="dashboard"||m==="about")return true;if(m==="users")return state.user.role==="admin";if(state.user.role==="admin")return true;return Boolean(userPerms()[m])}
+function canEdit(m){if(!state.user||state.demoBrowse)return false;if(state.user.role==="admin")return true;if(m==="users"||m==="audit"||m==="settings")return false;if(m)return userPerms()[m]==="edit";return Object.values(userPerms()).includes("edit")}
+function canModule(m){if(!state.user)return false;if(state.demoBrowse)return DEMO_OPEN_MODULES.includes(m);if(m==="dashboard"||m==="about")return true;if(m==="users")return state.user.role==="admin";if(state.user.role==="admin")return true;return Boolean(userPerms()[m])}
 
 /* ===== هوية الشركة القابلة للتخصيص (النسخة المفتوحة) =====
    ترتيب الأولوية: إعدادات الخادم (جدول settings) ← حفظ المتصفح المحلي
    ← قيم js/config.js الافتراضية العامة. رقم واتساب الإرسال يبقى مرتبطًا
    بمفتاح whatsapp_sender_number الحالي حتى لا تتغير بوابة خدمات واتساب. */
 const IDENTITY_STORAGE_KEY="hr_identity_v1";
-const IDENTITY_SETTING_KEYS={name:"company_name",slogan:"company_slogan",logo:"company_logo_url",phone:"company_phone",mobile:"company_mobile",whatsapp:"whatsapp_sender_number"};
+const IDENTITY_SETTING_KEYS={name:"company_name",slogan:"company_slogan",logo:"company_logo_url",phone:"company_phone",mobile:"company_mobile",whatsapp:"whatsapp_sender_number",address:"company_address",email:"company_email",cr:"company_cr",tax_no:"company_tax_no",website:"company_website"};
 const GENERIC_LOGO="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><rect width="240" height="240" rx="44" fill="#4b2a17"/><circle cx="92" cy="96" r="30" fill="#f0c13a"/><circle cx="152" cy="96" r="30" fill="#e5862f"/><path d="M42 196c12-34 38-50 68-50s56 16 68 50z" fill="#fff7e8"/><rect x="34" y="196" width="172" height="10" rx="5" fill="#f0c13a"/></svg>');
-function configIdentity(){const c=window.HR_CONFIG||{};return{name:c.COMPANY_NAME||"اسم الشركة",slogan:c.COMPANY_SLOGAN||"",logo:c.COMPANY_LOGO_URL||"",phone:c.COMPANY_PHONE||"",mobile:c.COMPANY_MOBILE||"",whatsapp:c.COMPANY_WHATSAPP||""}}
+function configIdentity(){const c=window.HR_CONFIG||{};return{name:c.COMPANY_NAME||"اسم الشركة",slogan:c.COMPANY_SLOGAN||"",logo:c.COMPANY_LOGO_URL||"",phone:c.COMPANY_PHONE||"",mobile:c.COMPANY_MOBILE||"",whatsapp:c.COMPANY_WHATSAPP||"",address:c.COMPANY_ADDRESS||"",email:c.COMPANY_EMAIL||"",cr:c.COMPANY_CR||"",tax_no:c.COMPANY_TAX_NO||"",website:c.COMPANY_WEBSITE||""}}
 function localIdentity(){try{const o=JSON.parse(localStorage.getItem(IDENTITY_STORAGE_KEY)||"null");return o&&typeof o==="object"?o:{}}catch(e){return{}}}
 function settingsIdentity(){const o={},rows=state.data?.settings||[];Object.entries(IDENTITY_SETTING_KEYS).forEach(([field,key])=>{const row=rows.find(x=>x.key===key);if(row&&String(row.value??"")!=="")o[field]=String(row.value)});return o}
 function currentIdentity(){return{...configIdentity(),...localIdentity(),...settingsIdentity()}}
 function companyName(){return currentIdentity().name||"اسم الشركة"}
-function identityContactText(id=currentIdentity()){const parts=[];if(id.phone)parts.push("الهاتف: "+id.phone);if(id.mobile)parts.push("الجوال: "+id.mobile);if(id.whatsapp)parts.push("واتساب: "+id.whatsapp);return parts.join(" · ")}
+function identityContactText(id=currentIdentity()){const parts=[];if(id.phone)parts.push("الهاتف الثابت: "+id.phone);if(id.mobile)parts.push("الجوال: "+id.mobile);if(id.whatsapp)parts.push("واتساب: "+id.whatsapp);if(id.email)parts.push("البريد: "+id.email);if(id.website)parts.push(id.website);return parts.join(" · ")}
+function identityLegalText(id=currentIdentity()){const parts=[];if(id.cr)parts.push("السجل التجاري: "+id.cr);if(id.tax_no)parts.push("الرقم الضريبي: "+id.tax_no);return parts.join(" · ")}
 function applyIdentity(){
  const id=currentIdentity(),name=id.name||"اسم الشركة",slogan=id.slogan||"",contact=identityContactText(id);
  $$("[data-company-name]").forEach(el=>el.textContent=name);
  $$("[data-company-slogan]").forEach(el=>{el.textContent=slogan;el.hidden=!slogan});
  $$("[data-company-contact]").forEach(el=>{el.textContent=contact;el.hidden=!contact});
+ $$("[data-company-address]").forEach(el=>{el.textContent=id.address?"العنوان: "+id.address:"";el.hidden=!id.address});
+ const legal=identityLegalText(id);$$("[data-company-legal]").forEach(el=>{el.textContent=legal;el.hidden=!legal});
  const logo=id.logo||GENERIC_LOGO;
  $$(".school-logo").forEach(el=>{el.style.backgroundImage='url("'+String(logo).replace(/"/g,"%22")+'")';el.style.backgroundSize="contain";el.style.backgroundPosition="center";el.style.backgroundRepeat="no-repeat"});
  $$(".school-logo-img").forEach(el=>{if(el.getAttribute("role")==="img")el.setAttribute("aria-label","شعار "+name)});
@@ -103,8 +107,9 @@ function normalizePhone(raw){
 async function saveIdentitySettings(id){
  try{localStorage.setItem(IDENTITY_STORAGE_KEY,JSON.stringify(id))}catch(e){}
  applyIdentity();
+ if(state.demoBrowse)return "";
  const rows=state.data.settings=state.data.settings||[];
- const descriptions={name:"اسم الشركة المعروض في النظام والطباعة والبروشور",slogan:"شعار الشركة النصي",logo:"رابط شعار الشركة",phone:"الهاتف الثابت للشركة",mobile:"جوال الشركة",whatsapp:"رقم واتساب إرسال الشركة - للإرسال مستقبلًا عند تفعيل WhatsApp Business API"};
+ const descriptions={name:"اسم الشركة المعروض في النظام والطباعة والبروشور",slogan:"شعار الشركة النصي",logo:"رابط شعار الشركة",phone:"الهاتف الثابت للشركة",mobile:"جوال الشركة",whatsapp:"رقم واتساب إرسال الشركة - للإرسال مستقبلًا عند تفعيل WhatsApp Business API",address:"عنوان الشركة",email:"بريد الشركة",cr:"السجل التجاري",tax_no:"الرقم الضريبي",website:"موقع الشركة"};
  let backendError="";
  for(const [field,key] of Object.entries(IDENTITY_SETTING_KEYS)){
   const value=String(id[field]||"");
@@ -164,17 +169,18 @@ function computedAlerts(){
 }
 function allAlerts(){return [...(state.data.alerts||[]).filter(a=>a.status!=="مكتمل"),...computedAlerts()]}
 function renderNav(){
- const groups={};Object.entries(MODULES).filter(([k])=>canModule(k)).forEach(([k,m])=>{(groups[m.group]=groups[m.group]||[]).push([k,m])});
+ const groups={};Object.entries(MODULES).filter(([k])=>state.demoBrowse||canModule(k)).forEach(([k,m])=>{(groups[m.group]=groups[m.group]||[]).push([k,m])});
  const groupOrder=["الرئيسية","إدارة النظام"];const sortedGroups=Object.entries(groups).sort((a,b)=>{const ia=groupOrder.indexOf(a[0]),ib=groupOrder.indexOf(b[0]);return (ia<0?99:ia)-(ib<0?99:ib)});
- $("#sideNav").innerHTML=sortedGroups.map(([g,items])=>`<div class="side-nav-group">${esc(g)}</div>`+items.map(([k,m])=>`<button class="nav-btn ${state.module===k?"active":""}" data-module="${k}"><span>${m.icon} ${esc(m.title)}</span>${k==="alerts"?`<small>${allAlerts().length}</small>`:state.data[k]?`<small>${state.data[k].length}</small>`:""}</button>`).join("")).join("");
- $$("#sideNav [data-module]").forEach(b=>b.onclick=()=>{state.module=b.dataset.module;state.search="";state.statusFilter="";$("#sidebar").classList.remove("open");render()});
+ $("#sideNav").innerHTML=sortedGroups.map(([g,items])=>`<div class="side-nav-group">${esc(g)}</div>`+items.map(([k,m])=>{const locked=state.demoBrowse&&!DEMO_OPEN_MODULES.includes(k);return `<button class="nav-btn ${state.module===k?"active":""} ${locked?"locked":""}" data-module="${k}" ${locked?'aria-label="'+esc(m.title)+' — قسم مقفل في النسخة التجريبية"':""}><span>${locked?"🔒":m.icon} ${esc(m.title)}</span>${locked?"<small>مقفل</small>":k==="alerts"?`<small>${allAlerts().length}</small>`:state.data[k]?`<small>${state.data[k].length}</small>`:""}</button>`}).join("")).join("");
+ $$("#sideNav [data-module]").forEach(b=>b.onclick=()=>{if(state.demoBrowse&&!DEMO_OPEN_MODULES.includes(b.dataset.module)){showPremiumLocked(b.dataset.module);return}state.module=b.dataset.module;state.search="";state.statusFilter="";$("#sidebar").classList.remove("open");render()});
  $("#userChip").innerHTML=`<b>${esc(state.user.display_name||state.user.username)}</b><br><span>${esc(state.user.username)} • ${esc(ROLE_LABELS[state.user.role]||state.user.role)}</span>`;
  $("#alertCount").textContent=allAlerts().length;
- $("#modeBadge").textContent=apiMode()?"نظام شؤون العاملين":"وضع تجريبي";
+ $("#modeBadge").textContent=state.demoBrowse?"نسخة تجريبية للتصفح":apiMode()?"نظام شؤون العاملين":"وضع تجريبي";$("#demoBanner")?.classList.toggle("hidden",!state.demoBrowse);
  applyIdentity();
 }
 function valueHtml(moduleKey,field,row){
  let v=row[field.key];if(field.type==="employee")v=empName(v);
+ if(state.demoBrowse&&["national_id","passport_no","mobile","email","birth_date","basic_salary","housing","transport","other_allowances","iban_last4"].includes(field.key))return "••••••";
  if(field.type==="money")return esc(fmtMoney(v));
  if(field.type==="date")return esc(fmtDate(v));
  if(field.key==="status"||field.key.endsWith("_status")){const cls=v==="نشط"||v==="معتمد"||v==="مكتمل"?"":v==="موقوف"||v==="مرفوض"?"red":v==="قيد الإجراء"||v==="مسودة"?"amber":"blue";return `<span class="badge ${cls}">${esc(v||"—")}</span>`}
@@ -285,12 +291,14 @@ function openForm(key,row){
 }
 function closeModal(){$("#modal").classList.add("hidden")}
 async function saveRow(key,obj,notify=true){
+ if(state.demoBrowse)throw new Error("النسخة التجريبية للتصفح فقط");
  if(apiMode()){const saved=await api("save",{collection:key,row:obj});obj=saved}
  const arr=state.data[key]=state.data[key]||[],i=arr.findIndex(r=>r.id===obj.id);if(i>=0)arr[i]=obj;else arr.unshift(obj);
  if(!apiMode()){audit(i>=0?"تعديل":"إضافة",MODULES[key]?.title||key,obj.id,JSON.stringify(obj).slice(0,300));saveDemo()}
  if(notify)toast("تم الحفظ");return obj;
 }
 async function deleteRow(key,id){
+ if(state.demoBrowse){toast("النسخة التجريبية للتصفح فقط");return}
  if(!confirm("حذف هذا السجل؟ يكون الحذف ناعمًا ومسجلًا في التدقيق."))return;
  if(apiMode())await api("delete",{collection:key,id});
  state.data[key]=(state.data[key]||[]).filter(r=>r.id!==id);
@@ -309,7 +317,7 @@ function openProfile(id){
  $$("[data-tab]").forEach(b=>b.onclick=()=>show(b.dataset.tab));if(related[0])show(related[0]);
 }
 function csvEscape(v){v=String(v??"");if(/^[=+\-@\t\r]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
-function exportCSV(key,rows){
+function exportCSV(key,rows){if(state.demoBrowse){toast("التصدير متاح بعد التفعيل");return}
  const fields=MODULES[key]?.fields||Object.keys(rows[0]||{}).map(k=>F(k,k));
  const head=fields.map(f=>f.key),labels=fields.map(f=>f.label);
  const lines=[labels.join(","),...rows.map(r=>head.map(k=>csvEscape(k==="employee_id"?empName(r[k]):r[k])).join(","))];
@@ -438,6 +446,11 @@ function renderUsers(){
    <label>الهاتف الثابت<input id="identityPhone" dir="ltr" inputmode="tel" value="${esc(identity.phone)}" placeholder="011xxxxxxx"></label>
    <label>جوال الشركة<input id="identityMobile" dir="ltr" inputmode="tel" value="${esc(identity.mobile)}" placeholder="05xxxxxxxx"></label>
    <label>رقم واتساب الشركة<input id="waSenderNumber" dir="ltr" inputmode="tel" value="${esc(identity.whatsapp)}" placeholder="05xxxxxxxx"></label>
+   <label>عنوان الشركة<input id="identityAddress" value="${esc(identity.address||"")}" placeholder="المدينة، الحي، الشارع"></label>
+   <label>بريد الشركة<input id="identityEmail" type="email" dir="ltr" value="${esc(identity.email||"")}" placeholder="info@company.sa"></label>
+   <label>السجل التجاري<input id="identityCr" dir="ltr" value="${esc(identity.cr||"")}"></label>
+   <label>الرقم الضريبي<input id="identityTax" dir="ltr" value="${esc(identity.tax_no||"")}"></label>
+   <label>موقع الشركة<input id="identityWebsite" dir="ltr" value="${esc(identity.website||"")}" placeholder="https://…"></label>
   </div>
  </div>
  <div class="form-actions"><button class="btn primary" id="saveIdentity">حفظ إعدادات الشركة</button><button class="btn" id="resetIdentity" type="button">استعادة القيم العامة</button><a class="btn" href="brochure.html" target="_blank" rel="noopener">📄 معاينة البروشور</a></div>
@@ -473,7 +486,7 @@ function renderUsers(){
   if(phone===null){toast("اكتب هاتفًا ثابتًا صحيحًا بالأرقام أو اتركه فارغًا");return}
   const logo=$("#identityLogo").value.trim()||uploadedLogo;
   if(logo&&!/^(https:\/\/|data:image\/|assets\/|\.\/)/.test(logo)){toast("رابط الشعار يجب أن يبدأ بـ https:// أو يكون ملفًا مرفوعًا");return}
-  const id={name,slogan:$("#identitySlogan").value.trim(),logo,phone,mobile,whatsapp};
+  const id={name,slogan:$("#identitySlogan").value.trim(),logo,phone,mobile,whatsapp,address:$("#identityAddress").value.trim(),email:$("#identityEmail").value.trim(),cr:$("#identityCr").value.trim(),tax_no:$("#identityTax").value.trim(),website:$("#identityWebsite").value.trim()};
   const backendError=await saveIdentitySettings(id);
   if(backendError)toast("حُفظت الهوية في هذا المتصفح، لكن تعذر حفظها في الخادم: "+backendError);
   else toast("تم حفظ إعدادات الشركة وانعكست على الواجهة والطباعة والبروشور");
@@ -641,6 +654,15 @@ function renderAbout(){
  </div>
  <section class="card about-system"><h3>نظام شؤون العاملين</h3><p>نظام ويب لـ${esc(companyName())} لإدارة ملفات العاملين والعقود والإقامات والتأمينات والحضور والإجازات والرواتب والتقارير بصلاحيات وسجل تدقيق.</p><p><a class="btn" href="brochure.html" target="_blank" rel="noopener">📄 فتح البروشور التعريفي</a></p></section>`;
 }
+function showPremiumLocked(key){const m=MODULES[key];$("#modalTitle").textContent="🔒 "+m.title;$("#modalBody").innerHTML=`<div class="empty"><p><b>هذا القسم مقفل في النسخة التجريبية.</b></p><p class="muted">يمكنك تصفح لوحة المعلومات وملفات العاملين والتنبيهات وحاسبات التقارير ببيانات وهمية. يُفتح ${esc(m.title)} وباقي الأقسام المدفوعة بعد تفعيل نسخة شركتكم وربط قاعدة بياناتها وصلاحيات مستخدميها.</p><p><a class="btn gold" href="brochure.html" target="_blank" rel="noopener">عرض البروشور والمواصفات</a></p></div>`;$("#modal").classList.remove("hidden")}
+function openDemoIdentity(){const id=currentIdentity();$("#modalTitle").textContent="معاينة هوية شركتي";$("#modalBody").innerHTML=`<form id="demoIdentityForm"><div class="form-grid">
+<label>اسم الشركة<input id="dName" required value="${esc(id.name)}"></label><label>الشعار النصي<input id="dSlogan" value="${esc(id.slogan||"")}"></label>
+<label>رابط الشعار<input id="dLogo" dir="ltr" value="${esc(id.logo&&!id.logo.startsWith("data:")?id.logo:"")}" placeholder="https://…/logo.png"></label><label>أو ارفع شعارًا<input id="dLogoFile" type="file" accept="image/*"></label>
+<label>الهاتف الثابت<input id="dPhone" dir="ltr" value="${esc(id.phone||"")}" placeholder="011xxxxxxx"></label><label>جوال الشركة<input id="dMobile" dir="ltr" value="${esc(id.mobile||"")}" placeholder="05xxxxxxxx"></label>
+<label>واتساب الشركة<input id="dWhatsapp" dir="ltr" value="${esc(id.whatsapp||"")}" placeholder="05xxxxxxxx"></label><label>العنوان<input id="dAddress" value="${esc(id.address||"")}"></label>
+<label>البريد<input id="dEmail" type="email" dir="ltr" value="${esc(id.email||"")}"></label><label>السجل التجاري<input id="dCr" dir="ltr" value="${esc(id.cr||"")}"></label>
+<label>الرقم الضريبي<input id="dTax" dir="ltr" value="${esc(id.tax_no||"")}"></label><label>الموقع<input id="dWebsite" dir="ltr" value="${esc(id.website||"")}"></label></div>
+<p class="muted">المعاينة تُحفظ في هذا المتصفح فقط ولا تغيّر قاعدة بيانات أي شركة.</p><div class="form-actions"><button class="btn primary" type="submit">حفظ المعاينة</button><button class="btn" type="button" id="dCancel">إلغاء</button></div></form>`;$("#modal").classList.remove("hidden");let uploaded=id.logo&&id.logo.startsWith("data:")?id.logo:"";$("#dLogoFile").onchange=e=>{const file=e.target.files[0];if(!file)return;const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const max=512,scale=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext("2d").drawImage(img,0,0,c.width,c.height);uploaded=c.toDataURL("image/png");$("#dLogo").value="";URL.revokeObjectURL(url);toast("تم تجهيز الشعار للمعاينة")};img.src=url};$("#dCancel").onclick=closeModal;$("#demoIdentityForm").onsubmit=async e=>{e.preventDefault();const mobile=normalizeSaudiMobile($("#dMobile").value),whatsapp=normalizeSaudiMobile($("#dWhatsapp").value),phone=normalizePhone($("#dPhone").value);if(mobile===null||whatsapp===null||phone===null){toast("راجع صيغة أرقام الهاتف والجوال والواتساب");return}await saveIdentitySettings({name:$("#dName").value.trim(),slogan:$("#dSlogan").value.trim(),logo:$("#dLogo").value.trim()||uploaded,phone,mobile,whatsapp,address:$("#dAddress").value.trim(),email:$("#dEmail").value.trim(),cr:$("#dCr").value.trim(),tax_no:$("#dTax").value.trim(),website:$("#dWebsite").value.trim()});closeModal();render();toast("تم حفظ معاينة هوية الشركة في هذا المتصفح")}}
 function render(){
  if(!canModule(state.module))state.module="dashboard";
  renderNav();const m=MODULES[state.module];$("#pageTitle").textContent=m.icon+" "+m.title;document.title=m.title+" | شؤون العاملين | "+companyName();$("#printTitle").textContent=m.title;$("#printDate").textContent=new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
@@ -650,24 +672,26 @@ function render(){
 async function enterApp(user,data){
  state.user=user;if(data)state.data=data;
  $("#loginView").classList.add("hidden");$("#appView").classList.remove("hidden");
- $("#demoBox").classList.toggle("hidden",apiMode());syncIdentityFromData();render();
+ syncIdentityFromData();render();
 }
 $("#loginForm").onsubmit=async e=>{
  e.preventDefault();$("#loginError").textContent="";
  const username=$("#loginUser").value.trim(),password=$("#loginPass").value;
  try{
-  if(apiMode()){const out=await api("login",{username,password});state.token=out.token;sessionStorage.setItem("hr_token",out.token);const boot=await api("bootstrap");await enterApp(out.user,boot.data)}
+  if(apiMode()){state.demoBrowse=false;const out=await api("login",{username,password});state.token=out.token;sessionStorage.setItem("hr_token",out.token);const boot=await api("bootstrap");await enterApp(out.user,boot.data)}
   else if(demoMode()){const data=loadDemo(),user=(data.users||[]).find(u=>u.username===username&&u.status==="نشط");if(!user||password!==(user.demo_password||"demo123"))throw new Error("بيانات الدخول التجريبية غير صحيحة");user.last_login_at=new Date().toLocaleString("ar-SA-u-nu-latn");state.data=data;saveDemo(data);await enterApp(user,data)}
   else throw new Error("النظام غير مربوط بالخادم، راجع مدير النظام")
  }catch(err){$("#loginError").textContent=err.message}
 };
-$("#logoutBtn").onclick=async()=>{try{if(apiMode())await api("logout")}catch(e){}state.token="";sessionStorage.removeItem("hr_token");location.reload()};
+$("#logoutBtn").onclick=async()=>{try{if(apiMode()&&!state.demoBrowse)await api("logout")}catch(e){}state.token="";sessionStorage.removeItem("hr_token");location.reload()};
 $("#menuBtn").onclick=()=>{const open=$("#sidebar").classList.toggle("open");$("#menuBtn").setAttribute("aria-expanded",String(open))};document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeModal();$("#drawer").classList.add("hidden");$("#sidebar").classList.remove("open");$("#menuBtn").setAttribute("aria-expanded","false")}});
 $("#modalClose").onclick=closeModal;$("#modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
 $("#drawerClose").onclick=()=>$("#drawer").classList.add("hidden");$("#drawer").onclick=e=>{if(e.target.id==="drawer")$("#drawer").classList.add("hidden")};
-$("#printBtn").onclick=()=>{const m=MODULES[state.module];$("#printTitle").textContent=m.title;$("#printDate").textContent=new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn",{weekday:"long",year:"numeric",month:"long",day:"numeric"});window.print()};
+$("#printBtn").onclick=()=>{if(state.demoBrowse){toast("الطباعة متاحة بعد التفعيل");return}const m=MODULES[state.module];$("#printTitle").textContent=m.title;$("#printDate").textContent=new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn",{weekday:"long",year:"numeric",month:"long",day:"numeric"});window.print()};
 $("#alertsBtn").onclick=()=>{state.module="alerts";render()};
 $("#importFile").onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value=""};
 applyIdentity();
-if(demoMode()){$("#demoBox").innerHTML="<b>وضع تجريبي ببيانات وهمية</b><span>admin / hr / payroll / manager / viewer — كلمة المرور: demo123</span>"}else if(!apiMode()){$("#demoBox").innerHTML="<b>النظام غير مربوط بالخادم</b><span>راجع مدير النظام قبل تسجيل الدخول.</span>"}
+const demoBtn=$("#demoLoginBtn");if(demoBtn){if(window.HR_CONFIG?.DEMO_BROWSE!==true)demoBtn.classList.add("hidden");demoBtn.onclick=async()=>{state.demoBrowse=true;state.token="";sessionStorage.removeItem("hr_token");const data=seedData();const user={id:"demo_visitor",username:"demo",display_name:"زائر تجريبي",role:"viewer",branch_scope:"الكل",department_scope:"الكل",permissions:JSON.stringify({employees:"view",alerts:"view"}),status:"نشط"};await enterApp(user,data);toast("أنت الآن في نسخة تجريبية للتصفح فقط")}}
+const demoIdBtn=$("#demoIdentityBtn");if(demoIdBtn)demoIdBtn.onclick=openDemoIdentity;
+if(!apiMode()&&!demoMode()){$("#demoBox").innerHTML="<b>النظام غير مربوط بالخادم</b><span>راجع مدير النظام قبل تسجيل الدخول.</span>"}
 })();

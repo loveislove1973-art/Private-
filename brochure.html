@@ -95,7 +95,7 @@ footer b{color:#fff}
     <div class="steps">
       <div class="step"><b>١</b><h3>الاسم والشعار النصي</h3><p>يظهران في الدخول والقائمة والتذييل والطباعة وهذا البروشور ورسائل واتساب.</p></div>
       <div class="step"><b>٢</b><h3>شعار الشركة</h3><p>برابط صورة مستضافة أو رفع ملف من الجهاز، مع معاينة فورية قبل الحفظ.</p></div>
-      <div class="step"><b>٣</b><h3>الهاتف والجوال والواتساب</h3><p>هاتف ثابت وجوال شركة ورقم واتساب، مع التحقق من صيغة أرقام الجوال والواتساب السعودية.</p></div>
+      <div class="step"><b>٣</b><h3>الهاتف والجوال والواتساب والعنوان</h3><p>هاتف ثابت وجوال شركة ورقم واتساب وعنوان وبريد وسجل تجاري ورقم ضريبي وموقع، مع التحقق من صيغة أرقام الجوال والواتساب السعودية.</p></div>
       <div class="step"><b>٤</b><h3>حفظ ومزامنة</h3><p>تُحفظ الإعدادات في خادم الشركة وفي المتصفح، لتظهر حتى على صفحة تسجيل الدخول.</p></div>
     </div>
   </section>
@@ -142,7 +142,7 @@ footer b{color:#fff}
 (function(){
   "use strict";
   var genericLogo="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><rect width="240" height="240" rx="44" fill="#4b2a17"/><circle cx="92" cy="96" r="30" fill="#f0c13a"/><circle cx="152" cy="96" r="30" fill="#e5862f"/><path d="M42 196c12-34 38-50 68-50s56 16 68 50z" fill="#fff7e8"/><rect x="34" y="196" width="172" height="10" rx="5" fill="#f0c13a"/></svg>');
-  var identity={name:"اسم الشركة",slogan:"شعار الشركة",logo:"",phone:"",mobile:"",whatsapp:""};
+  var identity={name:"اسم الشركة",slogan:"شعار الشركة",logo:"",phone:"",mobile:"",whatsapp:"",address:"",email:"",cr:"",tax_no:"",website:""};
   try{var saved=JSON.parse(localStorage.getItem("hr_identity_v1")||"null");if(saved&&typeof saved==="object")identity=Object.assign(identity,saved);}catch(e){}
   document.querySelectorAll("[data-company-name]").forEach(function(el){el.textContent=identity.name||"اسم الشركة";});
   document.querySelectorAll("[data-company-slogan]").forEach(function(el){el.textContent=identity.slogan||"";el.hidden=!identity.slogan;});
@@ -153,7 +153,7 @@ footer b{color:#fff}
   var parts=[];
   if(identity.phone)parts.push("الهاتف: "+identity.phone);
   if(identity.mobile)parts.push("الجوال: "+identity.mobile);
-  if(identity.whatsapp)parts.push("واتساب: "+identity.whatsapp);
+  if(identity.whatsapp)parts.push("واتساب: "+identity.whatsapp);if(identity.address)parts.push("العنوان: "+identity.address);if(identity.email)parts.push("البريد: "+identity.email);if(identity.cr)parts.push("السجل التجاري: "+identity.cr);if(identity.tax_no)parts.push("الرقم الضريبي: "+identity.tax_no);
   var box=document.getElementById("contactBox");
   if(parts.length){parts.forEach(function(part){var span=document.createElement("span");span.textContent=part;box.appendChild(span);});}
   else{var span=document.createElement("span");span.textContent="بيانات التواصل تُضبط من إعدادات الشركة";box.appendChild(span);}
