@@ -7,9 +7,9 @@
 // Google Sheet صاحب المشروع، مع دخول تجريبي محلي للتصفح فقط ببيانات وهمية.
 window.HR_CONFIG = {
   API_URL: "https://script.google.com/macros/s/AKfycbxRD6qsJcWRB4YjXhOIQ7vzcqv0f-IEKWjKkyMP774_RWvwmI5UFvHOdYxhHZ-hdtFJ/exec",
-  COMPANY_NAME: "اسم الشركة",
-  COMPANY_SLOGAN: "شعار الشركة",
-  COMPANY_LOGO_URL: "",
+  COMPANY_NAME: "فاتن للحلول البرمجية",
+  COMPANY_SLOGAN: "إدارة: المهندسة فاتن السعيد البيلي",
+  COMPANY_LOGO_URL: "assets/faten-software-logo.svg",
   COMPANY_PHONE: "",
   COMPANY_MOBILE: "",
   COMPANY_WHATSAPP: "",

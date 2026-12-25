@@ -67,21 +67,21 @@ function canModule(m){if(!state.user)return false;if(state.demoBrowse)return DEM
 const IDENTITY_STORAGE_KEY="hr_identity_v1";
 const IDENTITY_SETTING_KEYS={name:"company_name",slogan:"company_slogan",logo:"company_logo_url",phone:"company_phone",mobile:"company_mobile",whatsapp:"whatsapp_sender_number",address:"company_address",email:"company_email",cr:"company_cr",tax_no:"company_tax_no",website:"company_website"};
 const GENERIC_LOGO="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><rect width="240" height="240" rx="44" fill="#4b2a17"/><circle cx="92" cy="96" r="30" fill="#f0c13a"/><circle cx="152" cy="96" r="30" fill="#e5862f"/><path d="M42 196c12-34 38-50 68-50s56 16 68 50z" fill="#fff7e8"/><rect x="34" y="196" width="172" height="10" rx="5" fill="#f0c13a"/></svg>');
-function configIdentity(){const c=window.HR_CONFIG||{};return{name:c.COMPANY_NAME||"اسم الشركة",slogan:c.COMPANY_SLOGAN||"",logo:c.COMPANY_LOGO_URL||"",phone:c.COMPANY_PHONE||"",mobile:c.COMPANY_MOBILE||"",whatsapp:c.COMPANY_WHATSAPP||"",address:c.COMPANY_ADDRESS||"",email:c.COMPANY_EMAIL||"",cr:c.COMPANY_CR||"",tax_no:c.COMPANY_TAX_NO||"",website:c.COMPANY_WEBSITE||""}}
+function configIdentity(){const c=window.HR_CONFIG||{};return{name:c.COMPANY_NAME||"فاتن للحلول البرمجية",slogan:c.COMPANY_SLOGAN||"إدارة: المهندسة فاتن السعيد البيلي",logo:c.COMPANY_LOGO_URL||"assets/faten-software-logo.svg",phone:c.COMPANY_PHONE||"",mobile:c.COMPANY_MOBILE||"",whatsapp:c.COMPANY_WHATSAPP||"",address:c.COMPANY_ADDRESS||"",email:c.COMPANY_EMAIL||"",cr:c.COMPANY_CR||"",tax_no:c.COMPANY_TAX_NO||"",website:c.COMPANY_WEBSITE||""}}
 function localIdentity(){try{const o=JSON.parse(localStorage.getItem(IDENTITY_STORAGE_KEY)||"null");return o&&typeof o==="object"?o:{}}catch(e){return{}}}
 function settingsIdentity(){const o={},rows=state.data?.settings||[];Object.entries(IDENTITY_SETTING_KEYS).forEach(([field,key])=>{const row=rows.find(x=>x.key===key);if(row&&String(row.value??"")!=="")o[field]=String(row.value)});return o}
-function currentIdentity(){return{...configIdentity(),...localIdentity(),...settingsIdentity()}}
-function companyName(){return currentIdentity().name||"اسم الشركة"}
+function currentIdentity(){const id={...configIdentity(),...localIdentity(),...settingsIdentity()};if(!id.name||id.name==="اسم الشركة")id.name="فاتن للحلول البرمجية";if(!id.slogan||id.slogan==="شعار الشركة")id.slogan="إدارة: المهندسة فاتن السعيد البيلي";if(!id.logo||id.logo===GENERIC_LOGO)id.logo="assets/faten-software-logo.svg";return id}
+function companyName(){return currentIdentity().name||"فاتن للحلول البرمجية"}
 function identityContactText(id=currentIdentity()){const parts=[];if(id.phone)parts.push("الهاتف الثابت: "+id.phone);if(id.mobile)parts.push("الجوال: "+id.mobile);if(id.whatsapp)parts.push("واتساب: "+id.whatsapp);if(id.email)parts.push("البريد: "+id.email);if(id.website)parts.push(id.website);return parts.join(" · ")}
 function identityLegalText(id=currentIdentity()){const parts=[];if(id.cr)parts.push("السجل التجاري: "+id.cr);if(id.tax_no)parts.push("الرقم الضريبي: "+id.tax_no);return parts.join(" · ")}
 function applyIdentity(){
- const id=currentIdentity(),name=id.name||"اسم الشركة",slogan=id.slogan||"",contact=identityContactText(id);
+ const id=currentIdentity(),name=id.name||"فاتن للحلول البرمجية",slogan=id.slogan||"",contact=identityContactText(id);
  $$("[data-company-name]").forEach(el=>el.textContent=name);
  $$("[data-company-slogan]").forEach(el=>{el.textContent=slogan;el.hidden=!slogan});
  $$("[data-company-contact]").forEach(el=>{el.textContent=contact;el.hidden=!contact});
  $$("[data-company-address]").forEach(el=>{el.textContent=id.address?"العنوان: "+id.address:"";el.hidden=!id.address});
  const legal=identityLegalText(id);$$("[data-company-legal]").forEach(el=>{el.textContent=legal;el.hidden=!legal});
- const logo=id.logo||GENERIC_LOGO;
+ const logo=id.logo||"assets/faten-software-logo.svg";
  $$(".school-logo").forEach(el=>{el.style.backgroundImage='url("'+String(logo).replace(/"/g,"%22")+'")';el.style.backgroundSize="contain";el.style.backgroundPosition="center";el.style.backgroundRepeat="no-repeat"});
  $$(".school-logo-img").forEach(el=>{if(el.getAttribute("role")==="img")el.setAttribute("aria-label","شعار "+name)});
  const icon=document.querySelector('link[rel="icon"]');if(icon&&id.logo)icon.href=id.logo;
@@ -226,7 +226,7 @@ function renderNav(){
  $$("#sideNav [data-module]").forEach(b=>b.onclick=()=>{if(state.demoBrowse&&!DEMO_OPEN_MODULES.includes(b.dataset.module)){showPremiumLocked(b.dataset.module);return}state.module=b.dataset.module;state.search="";state.statusFilter="";$("#sidebar").classList.remove("open");render()});
  $("#userChip").innerHTML=`<b>${esc(state.user.display_name||state.user.username)}</b><br><span>${esc(state.user.username)} • ${esc(ROLE_LABELS[state.user.role]||state.user.role)}</span>`;
  $("#alertCount").textContent=allAlerts().length;
- $("#modeBadge").textContent=state.demoBrowse?"نسخة تجريبية للتصفح":apiMode()?"نظام شؤون العاملين":"وضع تجريبي";$("#demoBanner")?.classList.toggle("hidden",!state.demoBrowse);
+ $("#modeBadge").textContent=state.demoBrowse?"نسخة تجريبية للتصفح":apiMode()?"نظام شؤون العاملين":"وضع تجريبي";$("#demoBanner")?.classList.toggle("hidden",!state.demoBrowse);$("#demoSwitchBtn")?.classList.toggle("hidden",state.demoBrowse);
  applyIdentity();
 }
 function valueHtml(moduleKey,field,row){
@@ -289,7 +289,7 @@ function renderDashboard(){
  const maxDept=Math.max(1,...Object.values(depts));
  $("#content").innerHTML=`
  <div class="grid kpi">
-  ${[["👥","إجمالي العاملين",active.length],["🇸🇦","السعوديون",saudi+" ("+(active.length?Math.round(saudi/active.length*100):0)+"%)"],["🔔","تنبيهات تحتاج متابعة",alerts.length],["🪪","إقامات تنتهي خلال 90 يوم",(state.data.iqamas||[]).filter(x=>daysUntil(x.expiry_date)<=90).length],["🌴","إجازات قيد الإجراء",(state.data.leaves||[]).filter(x=>x.status==="قيد الإجراء").length],["💰","صافي آخر مسير",fmtMoney(payrollNet)]].map(x=>`<div class="card kpi-card"><div class="icon">${x[0]}</div><b>${esc(x[2])}</b><span>${x[1]}</span></div>`).join("")}
+  ${[["👥","إجمالي العاملين",emps.length],["🇸🇦","السعوديون",saudi+" ("+(active.length?Math.round(saudi/active.length*100):0)+"%)"],["🔔","تنبيهات تحتاج متابعة",alerts.length],["🪪","إقامات تنتهي خلال 90 يوم",(state.data.iqamas||[]).filter(x=>daysUntil(x.expiry_date)<=90).length],["🌴","إجازات قيد الإجراء",(state.data.leaves||[]).filter(x=>x.status==="قيد الإجراء").length],["💰","صافي آخر مسير",fmtMoney(payrollNet)]].map(x=>`<div class="card kpi-card"><div class="icon">${x[0]}</div><b>${esc(x[2])}</b><span>${x[1]}</span></div>`).join("")}
  </div>
  ${state.demoBrowse?`<div class="card demo-scenarios" style="margin-top:1rem"><h3>🧪 سيناريوهات التجربة الشاملة</h3><p>24 موظفًا وهميًا من السعودية وجنسيات متعددة، في 3 فروع، بحالات نشط وإجازة وموقوف ومنتهية خدمته. ستجد وثائق وعقودًا وتأمينات منتهية وقريبة وسارية، وحضورًا وإجازات وإضافيًا ورواتب وسلفًا وانضباطًا وتقييمات بكل حالات الاعتماد.</p><div class="demo-statuses"><span class="badge red">منتهي / متأخر</span><span class="badge amber">قريب / قيد الإجراء</span><span class="badge">سارٍ / معتمد</span><span class="badge blue">مسودة / معاينة مقفلة</span></div></div>`:""}
  <div class="grid two" style="margin-top:1rem">
@@ -755,7 +755,10 @@ $("#printBtn").onclick=()=>{if(state.demoBrowse){toast("الطباعة متاح�
 $("#alertsBtn").onclick=()=>{state.module="alerts";render()};
 $("#importFile").onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value=""};
 applyIdentity();
-const demoBtn=$("#demoLoginBtn");if(demoBtn){if(window.HR_CONFIG?.DEMO_BROWSE!==true)demoBtn.classList.add("hidden");demoBtn.onclick=async()=>{state.demoBrowse=true;state.token="";sessionStorage.removeItem("hr_token");const data=seedData();const user={id:"demo_visitor",username:"demo",display_name:"زائر تجريبي",role:"viewer",branch_scope:"الكل",department_scope:"الكل",permissions:JSON.stringify({employees:"view",alerts:"view"}),status:"نشط"};await enterApp(user,data);toast("أنت الآن في نسخة تجريبية للتصفح فقط")}}
+async function enterDemoBrowse(){state.demoBrowse=true;state.token="";sessionStorage.removeItem("hr_token");const data=seedData();const user={id:"demo_visitor",username:"demo",display_name:"زائر تجريبي",role:"viewer",branch_scope:"الكل",department_scope:"الكل",permissions:JSON.stringify({employees:"view",alerts:"view"}),status:"نشط"};await enterApp(user,data);toast("أنت الآن في نسخة تجريبية للتصفح فقط")}
+const demoBtn=$("#demoLoginBtn");if(demoBtn){if(window.HR_CONFIG?.DEMO_BROWSE!==true)demoBtn.classList.add("hidden");demoBtn.onclick=enterDemoBrowse}
+const demoSwitchBtn=$("#demoSwitchBtn");if(demoSwitchBtn)demoSwitchBtn.onclick=enterDemoBrowse;
+if(window.HR_CONFIG?.DEMO_BROWSE===true&&new URLSearchParams(location.search).get("demo")==="1")enterDemoBrowse();
 const demoIdBtn=$("#demoIdentityBtn");if(demoIdBtn)demoIdBtn.onclick=openDemoIdentity;
 const demoResetBtn=$("#demoResetBtn");if(demoResetBtn)demoResetBtn.onclick=()=>{if(!state.demoBrowse)return;state.data=seedData();state.module="dashboard";state.search="";state.statusFilter="";try{localStorage.removeItem("saudi_hr_demo_v1")}catch(e){}render();toast("تمت إعادة تعيين البيانات التجريبية الشاملة")};
 if(!apiMode()&&!demoMode()){$("#demoBox").innerHTML="<b>النظام غير مربوط بالخادم</b><span>راجع مدير النظام قبل تسجيل الدخول.</span>"}
