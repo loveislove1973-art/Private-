@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>شؤون العاملين | اسم الشركة</title>
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="description" content="نظام ويب عربي لشؤون العاملين: ملفات وعقود وإقامات وتأمينات وحضور وإجازات ورواتب وحماية أجور وتقارير.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%234b2a17%27/%3E%3Ccircle cx=%2324%27 cy=%2726%27 r=%278%27 fill=%27%23f0c13a%27/%3E%3Ccircle cx=%2742%27 cy=%2726%27 r=%278%27 fill=%27%23e5862f%27/%3E%3Cpath d=%27M12 50c3-8 9-12 16-12s13 4 16 12z%27 fill=%27%23fff7e8%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css?v=11">
+</head>
+<body>
+<div id="loginView" class="login-wrap">
+  <section class="login-card">
+    <div class="school-logo login-logo"><span class="school-logo-img" role="img" aria-label="شعار الشركة"></span></div>
+    <h1>شؤون العاملين</h1>
+    <p class="company-title" data-company-name>اسم الشركة</p><p class="identity-slogan" data-company-slogan>شعار الشركة</p><p class="company-contact muted" data-company-contact hidden></p>
+    <p class="muted">نظام الموارد البشرية السعودي — ملفات، إقامات، تأمينات، حضور، رواتب وتقارير في مكان واحد.</p>
+    <div class="system-credits" aria-label="اعتماد النظام"><span><b>فكرة وإشراف:</b> السعيد محمد عبدالعزيز البيلي</span><span><b>تصميم وبرمجة:</b> المهندسة فاتن السعيد البيلي <small dir="ltr">Eng. Faten Elsaid Elbeyaly</small></span></div>
+    <form id="loginForm">
+      <label>اسم المستخدم<input id="loginUser" autocomplete="username" required placeholder="اسم المستخدم"></label>
+      <label>كلمة المرور<input id="loginPass" type="password" autocomplete="current-password" minlength="6" required></label>
+      <button class="btn primary big" type="submit">تسجيل الدخول</button>
+      <p id="loginError" class="error"></p>
+    </form>
+    <div class="demo-box" id="demoBox">
+      <b>مرحبًا بك</b>
+      <span>سجل الدخول بالمستخدم الذي أنشأه مدير النظام. الحد الأدنى لكلمة المرور 6 حروف.</span>
+    </div>
+  <p class="brochure-link"><a href="brochure.html">البروشور التعريفي بالنظام</a></p>
+  </section>
+  <aside class="login-side"><div class="school-logo hero-logo"><span class="school-logo-img" role="img" aria-label="شعار الشركة"></span></div>
+    <h2>كل ما يخص العامل… قبل أن ينتهي أو يُنسى</h2>
+    <ul>
+      <li>تنبيهات الإقامة ورخصة العمل والجواز والعقد والتأمين الطبي</li>
+      <li>عقود قوى، التأمينات الاجتماعية، مدد وحماية الأجور</li>
+      <li>حضور وإجازات وإضافي ورواتب ونهاية خدمة</li>
+      <li>صلاحيات وسجل تدقيق وتقارير وطباعة وتصدير</li>
+    </ul>
+  </aside>
+</div>
+
+<div id="appView" class="app hidden">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-brand"><div class="school-logo side-logo"><span class="school-logo-img" role="img" aria-label="شعار الشركة"></span></div><div><b>شؤون العاملين</b><span id="companyName" data-company-name>اسم الشركة</span><small class="side-slogan" data-company-slogan>شعار الشركة</small></div></div>
+    <nav id="sideNav"></nav>
+    <div class="side-foot">
+      <div class="side-credits"><span>فكرة وإشراف: السعيد محمد عبدالعزيز البيلي</span><span>تصميم وبرمجة: المهندسة فاتن السعيد البيلي</span><small dir="ltr">Eng. Faten Elsaid Elbeyaly</small></div>
+      <div class="side-brochure"><a href="brochure.html" target="_blank" rel="noopener">📄 البروشور التعريفي</a></div>
+      <div id="userChip"></div>
+      <button class="btn ghost" id="logoutBtn">تسجيل الخروج</button>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn" id="menuBtn" aria-label="القائمة" aria-expanded="false" aria-controls="sidebar">☰</button><div class="school-logo top-logo"><span class="school-logo-img" role="img" aria-label="شعار الشركة"></span></div>
+      <div><h2 id="pageTitle">لوحة المعلومات</h2><p id="pageSub" class="muted"></p></div>
+      <div class="top-actions">
+        <span id="modeBadge" class="badge gold">وضع تجريبي</span>
+        <button class="btn" id="alertsBtn">🔔 التنبيهات <b id="alertCount">0</b></button>
+        <button class="btn" id="printBtn">🖨 طباعة</button>
+      </div>
+    </header>
+    <div class="print-head"><div class="school-logo print-logo"><span class="school-logo-img" role="img" aria-label="شعار الشركة"></span></div><div><b data-company-name>اسم الشركة</b><span><span data-company-slogan>شعار الشركة</span> · نظام شؤون العاملين</span><span class="print-contact" data-company-contact hidden></span><span class="print-credit">تصميم وبرمجة: المهندسة فاتن السعيد البيلي · <bdi dir="ltr">Eng. Faten Elsaid Elbeyaly</bdi></span></div><div class="print-meta"><b id="printTitle">تقرير</b><span id="printDate"></span></div></div>
+    <section id="content"></section>
+    <footer class="app-footer"><div class="school-logo footer-logo"><span class="school-logo-img" aria-hidden="true"></span></div><div><b data-company-name>اسم الشركة</b><span><span data-company-slogan>شعار الشركة</span> · نظام شؤون العاملين</span><span class="footer-contact" data-company-contact hidden></span><span class="footer-credits">فكرة وإشراف: السعيد محمد عبدالعزيز البيلي · تصميم وبرمجة: المهندسة فاتن السعيد البيلي · <bdi dir="ltr">Eng. Faten Elsaid Elbeyaly</bdi></span></div></footer>
+  </main>
+</div>
+
+<div id="modal" class="modal hidden"><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><h3 id="modalTitle"></h3><button class="icon-btn" id="modalClose">×</button></div><div id="modalBody"></div></div></div>
+<div id="drawer" class="drawer hidden"><div class="drawer-card" role="dialog" aria-modal="true" aria-labelledby="drawerTitle"><div class="modal-head"><h3 id="drawerTitle"></h3><button class="icon-btn" id="drawerClose">×</button></div><div id="drawerBody"></div></div></div>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<input type="file" id="importFile" accept=".csv,.json,.xlsx" class="hidden">
+<script src="js/config.js?v=11"></script>
+<script src="js/app.js?v=11"></script>
+</body></html>
