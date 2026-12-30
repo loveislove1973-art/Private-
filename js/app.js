@@ -17,7 +17,7 @@ const MODULES={
  employee_requests:{title:"طلبات الموظفين",icon:"📨",group:"الخدمات الذاتية",fields:[F("employee_id","الموظف","employee"),F("request_type","نوع الطلب","select",["إجازة","مستند","تعديل بيانات","راتب","عهدة","حضور","أخرى"]),F("title","العنوان"),F("details","التفاصيل","textarea"),F("attachment_url","رابط مرفق"),F("response","رد الإدارة","textarea"),F("status","الحالة","select",["جديد","قيد الإجراء","معتمد","مرفوض","مكتمل"]),F("created_at","الوقت")]},
  employee_movements:{title:"حركات الموظف",icon:"🧭",group:"الخدمات الذاتية",fields:[F("employee_id","الموظف","employee"),F("movement_type","نوع الحركة","select",["إجازة","جزاء","نقل","ترقية","تغيير راتب","تجديد عقد","حضور","عهدة","رسالة","طلب","اعتماد","أخرى"]),F("movement_date","التاريخ","date"),F("title","العنوان"),F("from_value","من"),F("to_value","إلى"),F("details","التفاصيل","textarea"),F("approved_by","اعتمد بواسطة"),F("status","الحالة","select",["معتمد","قيد الإجراء","مرفوض","مكتمل","مسودة"])]},
  custody:{title:"العهد والأصول",icon:"🎒",group:"الخدمات الذاتية",fields:[F("employee_id","الموظف المستلم","employee"),F("asset_name","اسم العهدة"),F("category","الفئة","select",["لابتوب","جوال","سيارة","مفاتيح","بطاقة","زي","أدوات","أخرى"]),F("serial_no","الرقم التسلسلي"),F("value","القيمة","money"),F("condition","الحالة عند التسليم","select",["جديدة","جيدة","مستعملة","تحتاج صيانة","تالفة"]),F("issued_at","تاريخ التسليم","date"),F("return_due","موعد الإرجاع","date"),F("returned_at","تاريخ الإرجاع الفعلي","date"),F("photo_url","رابط الصورة"),F("acknowledgment","إقرار الاستلام","select",["بانتظار الإقرار","أقر بالاستلام","أقر بالإرجاع"]),F("acknowledged_at","وقت الإقرار"),F("notes","ملاحظات","textarea"),F("status","الحالة","select",["مع الموظف","تم إرجاعها","صيانة","مفقودة","تالفة"])]},
- employees:{title:"ملفات العاملين",icon:"👥",group:"العاملون",fields:[F("employee_no","الرقم الوظيفي"),F("name_ar","الاسم بالعربية"),F("name_en","الاسم بالإنجليزية"),F("nationality","الجنسية"),F("is_saudi","سعودي؟","select",["نعم","لا"]),F("gender","الجنس","select",["ذكر","أنثى"]),F("birth_date","تاريخ الميلاد","date"),F("national_id","الهوية / الإقامة"),F("passport_no","رقم الجواز"),F("mobile","الجوال"),F("email","البريد","email"),F("branch","الفرع"),F("department","الإدارة / القسم"),F("job","المسمى الوظيفي"),F("manager","المدير المباشر"),F("hire_date","تاريخ التعيين","date"),F("employment_status","حالة العمل","select",["نشط","إجازة","موقوف","منتهية خدمته"]),F("basic_salary","الراتب الأساسي","money"),F("housing","بدل السكن","money"),F("transport","بدل النقل","money"),F("other_allowances","بدلات أخرى","money"),F("iban_last4","آخر 4 من الآيبان"),F("notes","ملاحظات","textarea")]},
+ employees:{title:"ملفات العاملين",icon:"👥",group:"العاملون",fields:[F("employee_no","الرقم الوظيفي"),F("name_ar","الاسم بالعربية"),F("name_en","الاسم بالإنجليزية"),F("nationality","الجنسية"),F("is_saudi","سعودي؟","select",["نعم","لا"]),F("gender","الجنس","select",["ذكر","أنثى"]),F("birth_date","تاريخ الميلاد","date"),F("national_id","الهوية / الإقامة"),F("passport_no","رقم الجواز"),F("mobile","الجوال"),F("email","البريد","email"),F("branch","الفرع"),F("department","الإدارة / القسم"),F("job","المسمى الوظيفي"),F("manager","المدير المباشر"),F("hire_date","تاريخ التعيين","date"),F("employment_status","حالة العمل","select",["نشط","إجازة","موقوف","منتهية خدمته"]),F("basic_salary","الراتب الأساسي","money"),F("housing","بدل السكن","money"),F("transport","بدل النقل","money"),F("other_allowances","بدلات أخرى","money"),F("iban_last4","آخر 4 من الآيبان"),F("device_user_id","رقم الموظف على جهاز البصمة"),F("notes","ملاحظات","textarea")]},
  dependents:{title:"المعالون",icon:"👨‍👩‍👧",group:"العاملون",fields:[F("employee_id","العامل","employee"),F("name","الاسم"),F("relation","صلة القرابة","select",["زوجة","زوج","ابن","ابنة","أب","أم","أخرى"]),F("birth_date","تاريخ الميلاد","date"),F("id_no","الهوية / الإقامة"),F("medical_eligible","مستحق طبيًا","select",["نعم","لا"]),F("status","الحالة","select",statusOpts)]},
  contracts:{title:"العقود وقوى",icon:"📝",group:"العاملون",fields:[F("employee_id","العامل","employee"),F("contract_type","نوع العقد","select",["محدد المدة","غير محدد المدة","دوام جزئي","موسمي","تدريب"]),F("start_date","بداية العقد","date"),F("end_date","نهاية العقد","date"),F("probation_days","أيام التجربة","number"),F("basic_salary","الأساسي","money"),F("housing","السكن","money"),F("transport","النقل","money"),F("work_hours","ساعات العمل"),F("qiwa_contract_no","رقم عقد قوى"),F("qiwa_status","حالة توثيق قوى","select",["موثق","بانتظار العامل","غير موثق","منتهي"]),F("status","الحالة","select",statusOpts)]},
  iqamas:{title:"الإقامات",icon:"🪪",group:"الوثائق الحكومية",fields:[F("employee_id","العامل","employee"),F("iqama_no","رقم الإقامة"),F("profession","المهنة"),F("issue_date","الإصدار","date"),F("expiry_date","الانتهاء","date"),F("sponsor","الكفيل / المنشأة"),F("status","الحالة","select",statusOpts)]},
@@ -356,6 +356,8 @@ function openForm(key,row){
 }
 function closeModal(){$("#modal").classList.add("hidden")}
 function confirmModal(title,msg,okText="تأكيد"){return new Promise(res=>{const o=document.createElement("div");o.className="modal";o.id="confirmModal";o.style.zIndex=9999;o.innerHTML=`<div class="modal-card" role="dialog" aria-modal="true"><div class="modal-head"><h3>${esc(title)}</h3></div><div class="modal-body"><p style="white-space:pre-line">${esc(msg)}</p><div class="toolbar" style="justify-content:flex-start;gap:.5rem"><button class="btn danger" id="confirmYes">${esc(okText)}</button><button class="btn" id="confirmNo">إلغاء</button></div></div></div>`;document.body.appendChild(o);const done=v=>{o.remove();res(v)};o.querySelector("#confirmYes").onclick=()=>done(true);o.querySelector("#confirmNo").onclick=()=>done(false);o.onclick=e=>{if(e.target===o)done(false)};o.querySelector("#confirmYes").focus()})}
+function promptModal(title,msg,def="",type="text"){return new Promise(res=>{const o=document.createElement("div");o.className="modal";o.style.zIndex=10000;o.innerHTML=`<div class="modal-card" role="dialog" aria-modal="true"><div class="modal-head"><h3>${esc(title)}</h3></div><div class="modal-body"><p style="white-space:pre-line">${esc(msg)}</p><input id="promptInput" type="${type}" dir="${type==="password"?"ltr":"auto"}" value="${esc(def)}" style="width:100%;padding:.6rem;margin:.5rem 0"><div class="toolbar" style="gap:.5rem"><button class="btn primary" id="promptYes">تأكيد</button><button class="btn" id="promptNo">إلغاء</button></div></div></div>`;document.body.appendChild(o);const inp=o.querySelector("#promptInput");const done=v=>{o.remove();res(v)};o.querySelector("#promptYes").onclick=()=>done(inp.value);o.querySelector("#promptNo").onclick=()=>done(null);o.onclick=e=>{if(e.target===o)done(null)};inp.onkeydown=e=>{if(e.key==="Enter")done(inp.value);if(e.key==="Escape")done(null)};inp.focus();inp.select()})}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}ta.remove();return ok}}
 
 
 // ===== منع تكرار الموظفين وكشف/دمج المكرر =====
@@ -390,7 +392,7 @@ async function saveRow(key,obj,notify=true){
 }
 async function deleteRow(key,id){
  if(state.demoBrowse){toast("النسخة التجريبية للتصفح فقط");return}
- if(!confirm("حذف هذا السجل؟ يكون الحذف ناعمًا ومسجلًا في التدقيق."))return;
+ if(!await confirmModal("حذف السجل","حذف هذا السجل؟ يكون الحذف ناعمًا ومسجلًا في التدقيق.","حذف"))return;
  if(apiMode())await api("delete",{collection:key,id});
  state.data[key]=(state.data[key]||[]).filter(r=>r.id!==id);
  if(!apiMode()){audit("حذف",MODULES[key].title,id,"");saveDemo()}
@@ -460,7 +462,7 @@ async function bulkDeleteEmployees(demoOnly){
  const targets=(state.data.employees||[]).filter(e=>!demoOnly||isDemoEmployee(e));
  if(!targets.length){toast(demoOnly?"لا يوجد موظفون تجريبيون":"لا يوجد موظفون");return}
  const phrase=demoOnly?"احذف التجريبيين":"حذف الكل";
- const typed=prompt((demoOnly?"سيتم حذف ":"سيتم حذف كل ")+targets.length+" موظف وكل سجلاتهم المرتبطة.\nستنزل نسخة احتياطية JSON أولًا.\nللتأكيد اكتب: "+phrase);
+ const typed=await promptModal("تأكيد الحذف الجماعي",(demoOnly?"سيتم حذف ":"سيتم حذف كل ")+targets.length+" موظف وكل سجلاتهم المرتبطة.\nستنزل نسخة احتياطية JSON أولًا.\nللتأكيد اكتب: "+phrase);
  if(typed!==phrase){toast("ألغي الحذف");return}
  if(!(await downloadBackup())){toast("ألغي الحذف: لم تكتمل النسخة الاحتياطية");return}
  const ids=new Set(targets.map(e=>e.id));
@@ -537,7 +539,7 @@ async function importFile(file){
  audit("استيراد",MODULES[key].title,"",ok+" سجل من "+file.name);toast("تم استيراد "+ok+" سجل");render();
 }
 async function generatePayroll(){
- const period=prompt("شهر المسير بصيغة YYYY-MM",today().slice(0,7));if(!period)return;
+ const period=await promptModal("توليد مسير الرواتب","شهر المسير بصيغة YYYY-MM",today().slice(0,7));if(!period)return;
  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)){toast("صيغة الشهر غير صحيحة، استخدم YYYY-MM");return}
  if((state.data.payroll||[]).some(r=>r.period===period)){toast("يوجد مسير لهذا الشهر، لن تتم إعادة توليده حتى لا تتكرر السجلات");return}
  for(const e of (state.data.employees||[]).filter(x=>x.employment_status==="نشط")){
@@ -557,7 +559,7 @@ let lastGeneratedPins={};
 function empAccountUser(empId){return (state.data.users||[]).find(u=>u.role==="employee"&&String(u.employee_id)===String(empId))}
 function genPin(){const a=new Uint32Array(1);crypto.getRandomValues(a);return String(100000+(a[0]%900000))}
 async function generateEmployeeAccounts(){
- if(!confirm("توليد حساب اطلاع فقط لكل موظف نشط ليس له حساب، برقم سري مولّد؟ ستظهر الأرقام مرة واحدة للبطاقات والواتساب."))return;
+ if(!await confirmModal("حسابات الموظفين","توليد حساب اطلاع فقط لكل موظف نشط ليس له حساب، برقم سري مولّد؟ ستظهر الأرقام مرة واحدة للبطاقات والواتساب.","توليد الحسابات"))return;
  try{
   let created=[];
   if(apiMode()){const r=await api("generateEmployeeAccounts",{});created=r.created||[];const boot=await api("bootstrap",{});state.data=boot.data||boot}
@@ -569,7 +571,7 @@ async function generateEmployeeAccounts(){
 }
 async function resetEmployeePin(userId){
  const u=(state.data.users||[]).find(x=>x.id===userId);if(!u)return;
- if(!confirm("توليد رقم سري جديد للموظف "+(u.display_name||u.username)+"؟ سيتوقف الرقم القديم فورًا."))return;
+ if(!await confirmModal("رقم سري جديد","توليد رقم سري جديد للموظف "+(u.display_name||u.username)+"؟ سيتوقف الرقم القديم فورًا.","توليد"))return;
  try{let pin;if(apiMode()){const r=await api("resetEmployeePin",{id:userId});pin=r.pin}else{pin=genPin();u.demo_password=pin;saveDemo()}
  lastGeneratedPins[userId]=pin;toast("الرقم السري الجديد: "+pin+" — أرسله واتساب أو اطبع البطاقة الآن");render()}catch(err){toast(err.message)}
 }
@@ -607,7 +609,7 @@ function renderUsers(){
  if(state.user.role!=="admin"){$("#content").innerHTML=`<div class="card empty">قسم مديري النظام والصلاحيات للمدير فقط.</div>`;return}
  const rows=filteredRows("users"),audits=(state.data.audit||[]).slice(0,12);
  const identity=currentIdentity();
- $("#content").innerHTML=`<div class="card" style="margin-bottom:1rem"><h3>👥 الموظفون المكررون</h3><p class="muted">لمدير النظام فقط: كشف النسخ المكررة بالرقم الوظيفي أو الهوية أو الجوال ودمجها مع الإبقاء على السجل الأكمل ونقل السجلات المرتبطة وحذف النسخ حذفًا ناعمًا مسجلًا في التدقيق.</p><div class="toolbar"><button class="btn primary" id="dupEmployeesBtn">🔍 فحص الموظفين المكررين</button></div></div><div class="card" style="margin-bottom:1rem"><h3>💾 النسخة الاحتياطية لقاعدة البيانات</h3><p class="muted">لمدير النظام فقط: تنزيل نسخة كاملة من كل أوراق قاعدة البيانات شاملة السجلات المحذوفة ناعمًا، دون تجزئات كلمات المرور أو الجلسات. الملف حساس (عاملون ورواتب) فاحفظه في مكان آمن ولا ترسله لأحد. تُسجَّل كل عملية تنزيل في سجل التدقيق.</p><div class="toolbar"><button class="btn primary" id="dbBackupJsonBtn">⬇ نسخة JSON كاملة</button><button class="btn" id="dbBackupExcelBtn">⬇ نسخة Excel كاملة</button></div></div><div class="card identity-card" style="margin-bottom:1rem"><h3>🏢 إعدادات الشركة والهوية</h3>
+ $("#content").innerHTML=`<div class="card" style="margin-bottom:1rem"><h3>👥 الموظفون المكررون</h3><p class="muted">لمدير النظام فقط: كشف النسخ المكررة بالرقم الوظيفي أو الهوية أو الجوال ودمجها مع الإبقاء على السجل الأكمل ونقل السجلات المرتبطة وحذف النسخ حذفًا ناعمًا مسجلًا في التدقيق.</p><div class="toolbar"><button class="btn primary" id="dupEmployeesBtn">🔍 فحص الموظفين المكررين</button></div></div><div class="card" style="margin-bottom:1rem"><h3>💾 النسخة الاحتياطية لقاعدة البيانات</h3><p class="muted">لمدير النظام فقط: تنزيل نسخة كاملة من كل أوراق قاعدة البيانات شاملة السجلات المحذوفة ناعمًا، دون تجزئات كلمات المرور أو الجلسات. الملف حساس (عاملون ورواتب) فاحفظه في مكان آمن ولا ترسله لأحد. تُسجَّل كل عملية تنزيل في سجل التدقيق.</p><div class="toolbar"><button class="btn primary" id="dbBackupJsonBtn">⬇ نسخة JSON كاملة</button><button class="btn" id="dbBackupExcelBtn">⬇ نسخة Excel كاملة</button></div></div><div class="card" style="margin-bottom:1rem"><h3>🧑‍💼 حسابات الموظفين (اطلاع فقط)</h3><p class="muted">حساب لكل موظف نشط: اسم المستخدم هو الرقم الوظيفي، والدخول أيضًا برقم الهوية أو الجوال مع الرقم السري المولّد (6 أرقام، يظهر مرة واحدة). الموظف يرى بياناته فقط دون تعديل، ومشكلته يتواصل بها مع شؤون العاملين.</p><div class="toolbar"><button class="btn primary" id="genEmpAccountsBtn">🔢 توليد حسابات الموظفين الناقصة</button><button class="btn" id="printEmpCardsBtn">🪪 طباعة بطاقات الحسابات</button></div><label style="display:block;margin-top:.7rem">أرقام شؤون العاملين للتواصل (سطر لكل رقم، تظهر للموظف في «حسابي»)<textarea id="hrContacts" rows="2" style="width:100%" placeholder="شؤون العاملين: 05xxxxxxxx">${esc((state.data.settings||[]).find(x=>x.key==="hr_contacts")?.value||"")}</textarea></label><button class="btn" id="saveHrContacts">حفظ أرقام التواصل</button></div><div class="card" style="margin-bottom:1rem"><h3>🖐 ربط جهاز البصمة ZKTeco MB10</h3><p class="muted">الجهاز على شبكة المدرسة الداخلية، والموقع لا يصله مباشرة: وسيط صغير على كمبيوتر داخل المدرسة (مكتبك أو مسؤول شؤون العاملين) يقرأ البصمات كل 5 دقائق ويرفعها هنا. املأ الإعدادات الآن، وبكرة لما يتوفر IP الجهاز نكمل الربط. رقم كل موظف على الجهاز يُكتب في ملفه «رقم الموظف على جهاز البصمة».</p><div class="form-grid"><label>IP جهاز البصمة<input id="fpIp" dir="ltr" placeholder="192.168.1.201" value="${esc((state.data.settings||[]).find(x=>x.key==="fingerprint_ip")?.value||"")}"></label><label>المنفذ<input id="fpPort" dir="ltr" type="number" value="${esc((state.data.settings||[]).find(x=>x.key==="fingerprint_port")?.value||"4370")}"></label><label>بداية الدوام<input id="fpStart" type="time" value="${esc((state.data.settings||[]).find(x=>x.key==="work_start")?.value||"07:00")}"></label><label>سماحية التأخير (دقيقة)<input id="fpGrace" type="number" min="0" value="${esc((state.data.settings||[]).find(x=>x.key==="grace_minutes")?.value||"10")}"></label></div><div class="toolbar" style="margin-top:.6rem"><button class="btn primary" id="saveFpBtn">حفظ إعدادات البصمة</button><button class="btn" id="fpTokenBtn">🔑 توليد رمز الوسيط</button><button class="btn" id="fpTestBtn">اختبار جاهزية الربط</button></div><p class="muted" id="fpStatus">حالة المزامنة: ${esc((state.data.settings||[]).find(x=>x.key==="fingerprint_last_sync")?.value||"لم تتم مزامنة بعد — بانتظار تشغيل الوسيط على كمبيوتر المدرسة")}</p></div><div class="card identity-card" style="margin-bottom:1rem"><h3>🏢 إعدادات الشركة والهوية</h3>
  <p class="muted">هذه الإعدادات تجعل النسخة صالحة لأي شركة: تنعكس على صفحة الدخول والقائمة والطباعة والبروشور ورسائل واتساب. تُحفظ في إعدادات الخادم وفي هذا المتصفح لتظهر قبل تسجيل الدخول.</p>
  <div class="identity-layout">
   <div class="identity-preview"><div class="school-logo identity-logo"><span class="school-logo-img" role="img" aria-label="شعار الشركة"></span></div><b data-company-name>${esc(identity.name)}</b><span data-company-slogan>${esc(identity.slogan)}</span><span class="muted" data-company-contact>${esc(identityContactText(identity))}</span></div>
@@ -667,7 +669,7 @@ function renderUsers(){
   render();
  };
  $("#resetIdentity").onclick=async()=>{
-  if(!confirm("استعادة اسم وشعار وهواتف عامة؟ سيُمسح رقم واتساب الشركة وتتوقف خدمات واتساب حتى إدخاله من جديد."))return;
+  if(!await confirmModal("استعادة الهوية","استعادة اسم وشعار وهواتف عامة؟ سيُمسح رقم واتساب الشركة وتتوقف خدمات واتساب حتى إدخاله من جديد.","استعادة"))return;
   const backendError=await saveIdentitySettings(configIdentity());
   toast(backendError?"استُعيدت القيم العامة في هذا المتصفح، لكن تعذر حفظها في الخادم: "+backendError:"تمت استعادة القيم العامة");
   render();
@@ -677,6 +679,9 @@ function renderUsers(){
  const genBtn=$("#genEmpAccountsBtn");if(genBtn)genBtn.onclick=generateEmployeeAccounts;
  const printBtn=$("#printEmpCardsBtn");if(printBtn)printBtn.onclick=()=>printEmployeeCards();
  const saveContacts=$("#saveHrContacts");if(saveContacts)saveContacts.onclick=async()=>{const value=$("#hrContacts").value.trim();const old=(state.data.settings||[]).find(x=>x.key==="hr_contacts");try{await saveRow("settings",{id:old?.id||uid("set"),key:"hr_contacts",value,effective_from:today(),description:"أرقام شؤون العاملين للتواصل"},false);toast("تم حفظ أرقام شؤون العاملين");render()}catch(err){toast(err.message)}};
+ const saveFp=$("#saveFpBtn");if(saveFp)saveFp.onclick=async()=>{const ip=$("#fpIp").value.trim();if(ip&&!/^(\d{1,3}\.){3}\d{1,3}$/.test(ip)){toast("اكتب IP صحيحًا للجهاز مثل 192.168.1.201");return}try{for(const [k,val,desc] of [["fingerprint_ip",ip,"IP جهاز البصمة MB10"],["fingerprint_port",$("#fpPort").value||"4370","منفذ جهاز البصمة"],["work_start",$("#fpStart").value||"07:00","بداية الدوام"],["grace_minutes",$("#fpGrace").value||"10","سماحية التأخير بالدقائق"]]){const old=(state.data.settings||[]).find(x=>x.key===k);await saveRow("settings",{id:old?.id||uid("set"),key:k,value:String(val),effective_from:today(),description:desc},false)}toast("تم حفظ إعدادات البصمة");render()}catch(err){toast(err.message)}};
+ const fpTok=$("#fpTokenBtn");if(fpTok)fpTok.onclick=async()=>{if(!await confirmModal("رمز وسيط البصمة","توليد رمز جديد؟ الرمز القديم سيتوقف، وسيظهر الرمز مرة واحدة لنسخه في إعدادات الوسيط على كمبيوتر المدرسة.","توليد الرمز"))return;try{let token;if(apiMode()){token=(await api("fingerprintToken",{})).token}else{token="fp_"+Array.from(crypto.getRandomValues(new Uint8Array(18))).map(b=>b.toString(16).padStart(2,"0")).join("");const old=(state.data.settings||[]).find(x=>x.key==="fingerprint_agent_token");await saveRow("settings",{id:old?.id||uid("set"),key:"fingerprint_agent_token",value:token,effective_from:today(),description:"رمز وسيط البصمة (تجريبي محلي)"},false)}await promptModal("رمز الوسيط — انسخه الآن","الصقه في config.json على كمبيوتر المدرسة. لن يظهر مرة أخرى.",token)}catch(err){toast(err.message)}};
+ const fpTest=$("#fpTestBtn");if(fpTest)fpTest.onclick=()=>{const ip=$("#fpIp").value.trim(),last=(state.data.settings||[]).find(x=>x.key==="fingerprint_last_sync")?.value||"";toast(!ip?"أدخل IP جهاز البصمة أولًا ثم احفظ":last?"الإعدادات جاهزة وآخر مزامنة: "+last:"الإعدادات محفوظة ("+ip+") — الاختبار الحقيقي من كمبيوتر المدرسة: ping "+ip+" ثم تشغيل الوسيط، لأن الموقع لا يصل لشبكة المدرسة الداخلية")};
  $$("[data-emp-pin]").forEach(b=>b.onclick=()=>resetEmployeePin(b.dataset.empPin));
  $$("[data-emp-wa]").forEach(b=>b.onclick=()=>sendEmployeeWhatsApp(b.dataset.empWa));
  $$("[data-emp-card]").forEach(b=>b.onclick=()=>printEmployeeCards([b.dataset.empCard]));
@@ -726,9 +731,9 @@ async function saveUser(obj){
  return saved;
 }
 async function resetUserPassword(u){
- if(!u)return;const p1=prompt("كلمة المرور الجديدة للمستخدم "+u.username+" (6 حروف على الأقل)");if(p1===null)return;
+ if(!u)return;const p1=await promptModal("إعادة كلمة المرور","كلمة المرور الجديدة للمستخدم "+u.username+" (6 حروف على الأقل)","","password");if(p1===null)return;
  if(String(p1).length<6){toast("كلمة المرور 6 حروف على الأقل");return}
- const p2=prompt("أعد كتابة كلمة المرور الجديدة للتأكيد");if(p1!==p2){toast("كلمتا المرور غير متطابقتين");return}
+ const p2=await promptModal("تأكيد كلمة المرور","أعد كتابة كلمة المرور الجديدة للتأكيد","","password");if(p1!==p2){toast("كلمتا المرور غير متطابقتين");return}
  try{
   if(apiMode())await api("resetUserPassword",{id:u.id,password:p1});
   else{u.demo_password=p1;audit("إعادة تعيين كلمة مرور","مديرو النظام والصلاحيات",u.id,u.username);saveDemo()}
@@ -737,12 +742,12 @@ async function resetUserPassword(u){
 }
 async function toggleUser(u){
  if(!u)return;const next=u.status==="نشط"?"موقوف":"نشط";
- if(!confirm((next==="موقوف"?"إيقاف":"تفعيل")+" المستخدم "+u.username+"؟"+(next==="موقوف"?" ستنتهي جلساته فورًا.":"")))return;
+ if(!await confirmModal("حالة المستخدم",(next==="موقوف"?"إيقاف":"تفعيل")+" المستخدم "+u.username+"؟"+(next==="موقوف"?" ستنتهي جلساته فورًا.":""),next==="موقوف"?"إيقاف":"تفعيل"))return;
  try{await saveUser({...u,status:next});toast(next==="موقوف"?"تم إيقاف المستخدم":"تم تفعيل المستخدم");render()}catch(err){toast(err.message)}
 }
 async function deleteUser(u){
  if(!u)return;if(u.id===state.user.id){toast("لا يمكنك حذف نفسك");return}
- if(!confirm("حذف المستخدم "+u.username+" نهائيًا من الدخول؟ سيبقى أثره في سجل التدقيق."))return;
+ if(!await confirmModal("حذف مستخدم","حذف المستخدم "+u.username+" نهائيًا من الدخول؟ سيبقى أثره في سجل التدقيق.","حذف"))return;
  try{
   if(apiMode())await api("deleteUser",{id:u.id});
   else{
@@ -803,7 +808,7 @@ function renderWhatsApp(){
  <div class="card" style="margin-top:1rem"><h3>🧾 سجل إرسال واتساب اليدوي</h3>${logs.length?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>القالب</th><th>المستلم</th><th>الجوال</th><th>الحالة</th><th>بواسطة</th></tr></thead><tbody>${logs.map(l=>`<tr><td>${esc(l.created_at||"")}</td><td>${esc(l.template||"")}</td><td>${esc(l.recipient_name||empName(l.employee_id))}</td><td dir="ltr">${esc(l.mobile||"")}</td><td>${esc(l.status||"")}</td><td>${esc(l.sent_by||"")}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">لا إرسال مسجل بعد.</div>`}</div>`;
  const msgOf=i=>document.querySelector(`[data-wa-msg="${i}"]`).value;
  $$("[data-wa-msg]").forEach(t=>t.oninput=()=>{const i=t.dataset.waMsg,a=document.querySelector(`[data-wa-open="${i}"]`);if(a)a.href=waLink(waItems[i].mobile,t.value)});
- $$("[data-wa-copy]").forEach(b=>b.onclick=async()=>{await navigator.clipboard.writeText(msgOf(b.dataset.waCopy));toast("تم نسخ الرسالة")});
+ $$("[data-wa-copy]").forEach(b=>b.onclick=async()=>{toast(await copyText(msgOf(b.dataset.waCopy))?"تم نسخ الرسالة":"تعذر النسخ، انسخ يدويًا")});
  $$("[data-wa-log]").forEach(b=>b.onclick=async()=>{const i=b.dataset.waLog,it=waItems[i];await logWhatsApp({...it,message:msgOf(i)});toast("تم تسجيل الإرسال اليدوي");render()});
  $("#waSelectAll").onclick=()=>$$("[data-wa-select]").forEach(c=>c.checked=true);
  $("#waCopySelected").onclick=async()=>{const sel=$$("[data-wa-select]").filter(c=>c.checked).map(c=>Number(c.dataset.waSelect));
@@ -816,13 +821,13 @@ function renderWhatsApp(){
   $("#waDocMsg").value=`السلام عليكم ${e.name_ar}،\nيرجى تزويد شؤون العاملين في ${companyName()} بـ: ${doc}.\nيمكنكم الرد على هذه الرسالة بالمستند، وسيُحفظ في ملفكم.\nشكرًا لكم.`;
   const link=waLink(e.mobile,$("#waDocMsg").value),a=$("#waDocOpen");a.href=link||"#";a.classList.toggle("disabled",!link);a.textContent=link?"فتح واتساب":"لا يوجد جوال صالح للعامل"};
  $("#waDocEmp").onchange=docRefresh;$("#waDocType").onchange=docRefresh;$("#waDocMsg").oninput=()=>{const e=emps.find(x=>x.id===$("#waDocEmp").value);$("#waDocOpen").href=waLink(e?.mobile,$("#waDocMsg").value)||"#"};docRefresh();
- $("#waDocCopy").onclick=async()=>{await navigator.clipboard.writeText($("#waDocMsg").value);toast("تم نسخ طلب المستند")};
+ $("#waDocCopy").onclick=async()=>{toast(await copyText($("#waDocMsg").value)?"تم نسخ طلب المستند":"تعذر النسخ")};
  $("#waDocLog").onclick=async()=>{const e=emps.find(x=>x.id===$("#waDocEmp").value);await logWhatsApp(waItem("طلب مستند: "+$("#waDocType").value,e,$("#waDocMsg").value));toast("تم تسجيل الإرسال اليدوي");render()};
  const selfRefresh=()=>{const name=$("#waSelfName").value.trim()||"—",no=$("#waSelfNo").value.trim()||"—",type=$("#waSelfType").value,det=$("#waSelfDetails").value.trim()||"—";
   $("#waSelfMsg").value=`السلام عليكم شؤون العاملين،\nأنا ${name}، الرقم الوظيفي ${no}.\nأطلب: ${type}.\nالتفاصيل: ${det}\nشكرًا لكم.`;
   $("#waSelfOpen").href=waLink(sender,$("#waSelfMsg").value)};
  ["waSelfName","waSelfNo","waSelfType","waSelfDetails"].forEach(id=>$("#"+id).oninput=selfRefresh);selfRefresh();
- $("#waSelfCopy").onclick=async()=>{await navigator.clipboard.writeText($("#waSelfMsg").value);toast("تم نسخ الطلب")};
+ $("#waSelfCopy").onclick=async()=>{toast(await copyText($("#waSelfMsg").value)?"تم نسخ الطلب":"تعذر النسخ")};
 }
 async function logWhatsApp(it){
  if(!waDigits(waSenderNumber()))throw new Error("لا يوجد رقم واتساب إرسال للشركة، أضفه أولًا من إعدادات الشركة");
