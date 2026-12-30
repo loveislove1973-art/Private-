@@ -854,8 +854,7 @@ $("#loginForm").onsubmit=async e=>{
  const username=$("#loginUser").value.trim(),password=$("#loginPass").value;
  try{
   if(apiMode()){state.demoBrowse=false;const out=await api("login",{username,password});state.token=out.token;localStorage.setItem("hr_token",out.token);localStorage.setItem("hr_user",JSON.stringify(out.user));const boot=await api("bootstrap");await enterApp(out.user,boot.data)}
-  else if(apiMode()&&state.token){(async()=>{try{const boot=await api("bootstrap");const saved=JSON.parse(localStorage.getItem("hr_user")||"null");const user=boot.user||saved;if(user)await enterApp(user,boot.data);else throw new Error("session")}catch(e){state.token="";localStorage.removeItem("hr_token");localStorage.removeItem("hr_user")}})()}
-if(demoMode()){const data=loadDemo(),normId=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^0-9a-zA-Z_.-]/g,"").replace(/^(?:\+?966|00966)/,"0"),user=(data.users||[]).find(u=>{if(u.status!=="نشط")return false;const emp=(data.employees||[]).find(e=>e.id===u.employee_id)||{};return [u.username,emp.national_id,emp.mobile].some(v=>v&&(String(v).toLowerCase()===username.toLowerCase()||normId(v)===normId(username)))});if(!user||password!==(user.demo_password||"demo123"))throw new Error("بيانات الدخول التجريبية غير صحيحة");user.last_login_at=new Date().toLocaleString("ar-SA-u-nu-latn");state.data=data;saveDemo(data);await enterApp(user,data)}
+  else if(demoMode()){const data=loadDemo(),normId=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^0-9a-zA-Z_.-]/g,"").replace(/^(?:\+?966|00966)/,"0"),user=(data.users||[]).find(u=>{if(u.status!=="نشط")return false;const emp=(data.employees||[]).find(e=>e.id===u.employee_id)||{};return [u.username,emp.national_id,emp.mobile].some(v=>v&&(String(v).toLowerCase()===username.toLowerCase()||normId(v)===normId(username)))});if(!user||password!==(user.demo_password||"demo123"))throw new Error("بيانات الدخول التجريبية غير صحيحة");user.last_login_at=new Date().toLocaleString("ar-SA-u-nu-latn");state.data=data;saveDemo(data);await enterApp(user,data)}
   else throw new Error("النظام غير مربوط بالخادم، راجع مدير النظام")
  }catch(err){$("#loginError").textContent=err.message}
 };
@@ -874,4 +873,7 @@ if(window.HR_CONFIG?.DEMO_BROWSE===true&&new URLSearchParams(location.search).ge
 const demoIdBtn=$("#demoIdentityBtn");if(demoIdBtn)demoIdBtn.onclick=openDemoIdentity;
 const demoResetBtn=$("#demoResetBtn");if(demoResetBtn)demoResetBtn.onclick=()=>{if(!state.demoBrowse)return;state.data=seedData();state.module="dashboard";state.search="";state.statusFilter="";try{localStorage.removeItem("saudi_hr_demo_v1")}catch(e){}render();toast("تمت إعادة تعيين البيانات التجريبية الشاملة")};
 if(!apiMode()&&!demoMode()){$("#demoBox").innerHTML="<b>النظام غير مربوط بالخادم</b><span>راجع مدير النظام قبل تسجيل الدخول.</span>"}
+
+// استعادة الجلسة عند فتح/تنشيط الصفحة
+(async()=>{if(!apiMode()||!state.token)return;if(new URLSearchParams(location.search).get("demo")==="1")return;try{const boot=await api("bootstrap");const saved=JSON.parse(localStorage.getItem("hr_user")||"null");const user=boot.user||saved;if(!user)throw new Error("session");localStorage.setItem("hr_user",JSON.stringify(user));await enterApp(user,boot.data)}catch(e){state.token="";localStorage.removeItem("hr_token");localStorage.removeItem("hr_user");sessionStorage.removeItem("hr_token")}})();
 })();
