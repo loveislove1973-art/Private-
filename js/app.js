@@ -58,7 +58,7 @@ const PERM_MODULES=Object.keys(MODULES).filter(k=>!["dashboard","about"].include
 function parsePerms(v){if(!v)return null;if(typeof v==="object")return v;try{const o=JSON.parse(v);return o&&typeof o==="object"?o:null}catch(e){return null}}
 function defaultPerms(role){const o={};(ROLE_MODULES[role]||[]).forEach(m=>{if(m!=="dashboard"&&m!=="about")o[m]=(role==="viewer"||m==="audit")?"view":"edit"});return o}
 function userPerms(u=state.user){if(!u)return{};if(u.role==="admin"){const o={};PERM_MODULES.forEach(m=>o[m]="edit");return o}return parsePerms(u.permissions)||defaultPerms(u.role)}
-let state={user:null,module:"dashboard",data:{},search:"",statusFilter:"",token:sessionStorage.getItem("hr_token")||"",demoBrowse:false};
+let state={user:null,module:"dashboard",data:{},search:"",statusFilter:"",token:localStorage.getItem("hr_token")||sessionStorage.getItem("hr_token")||"",demoBrowse:false};
 const DEMO_OPEN_MODULES=["dashboard","employees","alerts","reports","about","my_account","mailbox","employee_requests","custody","employee_movements"];
 const apiMode=()=>Boolean(window.HR_CONFIG?.API_URL);const demoMode=()=>!apiMode()&&window.HR_CONFIG?.DEMO_MODE===true;
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.remove("hidden");setTimeout(()=>t.classList.add("hidden"),3600)}
@@ -853,12 +853,13 @@ $("#loginForm").onsubmit=async e=>{
  e.preventDefault();$("#loginError").textContent="";
  const username=$("#loginUser").value.trim(),password=$("#loginPass").value;
  try{
-  if(apiMode()){state.demoBrowse=false;const out=await api("login",{username,password});state.token=out.token;sessionStorage.setItem("hr_token",out.token);const boot=await api("bootstrap");await enterApp(out.user,boot.data)}
-  else if(demoMode()){const data=loadDemo(),normId=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^0-9a-zA-Z_.-]/g,"").replace(/^(?:\+?966|00966)/,"0"),user=(data.users||[]).find(u=>{if(u.status!=="نشط")return false;const emp=(data.employees||[]).find(e=>e.id===u.employee_id)||{};return [u.username,emp.national_id,emp.mobile].some(v=>v&&(String(v).toLowerCase()===username.toLowerCase()||normId(v)===normId(username)))});if(!user||password!==(user.demo_password||"demo123"))throw new Error("بيانات الدخول التجريبية غير صحيحة");user.last_login_at=new Date().toLocaleString("ar-SA-u-nu-latn");state.data=data;saveDemo(data);await enterApp(user,data)}
+  if(apiMode()){state.demoBrowse=false;const out=await api("login",{username,password});state.token=out.token;localStorage.setItem("hr_token",out.token);localStorage.setItem("hr_user",JSON.stringify(out.user));const boot=await api("bootstrap");await enterApp(out.user,boot.data)}
+  else if(apiMode()&&state.token){(async()=>{try{const boot=await api("bootstrap");const saved=JSON.parse(localStorage.getItem("hr_user")||"null");const user=boot.user||saved;if(user)await enterApp(user,boot.data);else throw new Error("session")}catch(e){state.token="";localStorage.removeItem("hr_token");localStorage.removeItem("hr_user")}})()}
+if(demoMode()){const data=loadDemo(),normId=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^0-9a-zA-Z_.-]/g,"").replace(/^(?:\+?966|00966)/,"0"),user=(data.users||[]).find(u=>{if(u.status!=="نشط")return false;const emp=(data.employees||[]).find(e=>e.id===u.employee_id)||{};return [u.username,emp.national_id,emp.mobile].some(v=>v&&(String(v).toLowerCase()===username.toLowerCase()||normId(v)===normId(username)))});if(!user||password!==(user.demo_password||"demo123"))throw new Error("بيانات الدخول التجريبية غير صحيحة");user.last_login_at=new Date().toLocaleString("ar-SA-u-nu-latn");state.data=data;saveDemo(data);await enterApp(user,data)}
   else throw new Error("النظام غير مربوط بالخادم، راجع مدير النظام")
  }catch(err){$("#loginError").textContent=err.message}
 };
-$("#logoutBtn").onclick=async()=>{try{if(apiMode()&&!state.demoBrowse)await api("logout")}catch(e){}state.token="";sessionStorage.removeItem("hr_token");location.reload()};
+$("#logoutBtn").onclick=async()=>{try{if(apiMode()&&!state.demoBrowse)await api("logout")}catch(e){}state.token="";localStorage.removeItem("hr_token");localStorage.removeItem("hr_user");sessionStorage.removeItem("hr_token");location.reload()};
 $("#menuBtn").onclick=()=>{const open=$("#sidebar").classList.toggle("open");$("#menuBtn").setAttribute("aria-expanded",String(open))};document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeModal();$("#drawer").classList.add("hidden");$("#sidebar").classList.remove("open");$("#menuBtn").setAttribute("aria-expanded","false")}});
 $("#modalClose").onclick=closeModal;$("#modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
 $("#drawerClose").onclick=()=>$("#drawer").classList.add("hidden");$("#drawer").onclick=e=>{if(e.target.id==="drawer")$("#drawer").classList.add("hidden")};
@@ -866,7 +867,7 @@ $("#printBtn").onclick=()=>{if(state.demoBrowse){toast("الطباعة متاح�
 $("#alertsBtn").onclick=()=>{state.module="alerts";render()};
 $("#importFile").onchange=e=>{if(e.target.files[0])importFile(e.target.files[0]);e.target.value=""};
 applyIdentity();
-async function enterDemoBrowse(){state.demoBrowse=true;state.token="";sessionStorage.removeItem("hr_token");const data=seedData();const user={id:"demo_visitor",username:"demo",display_name:"زائر تجريبي",role:"viewer",branch_scope:"الكل",department_scope:"الكل",permissions:JSON.stringify({employees:"view",alerts:"view"}),status:"نشط"};await enterApp(user,data);toast("أنت الآن في نسخة تجريبية للتصفح فقط")}
+async function enterDemoBrowse(){state.demoBrowse=true;state.token="";localStorage.removeItem("hr_token");localStorage.removeItem("hr_user");sessionStorage.removeItem("hr_token");const data=seedData();const user={id:"demo_visitor",username:"demo",display_name:"زائر تجريبي",role:"viewer",branch_scope:"الكل",department_scope:"الكل",permissions:JSON.stringify({employees:"view",alerts:"view"}),status:"نشط"};await enterApp(user,data);toast("أنت الآن في نسخة تجريبية للتصفح فقط")}
 const demoBtn=$("#demoLoginBtn");if(demoBtn){if(window.HR_CONFIG?.DEMO_BROWSE!==true)demoBtn.classList.add("hidden");demoBtn.onclick=enterDemoBrowse}
 const demoSwitchBtn=$("#demoSwitchBtn");if(demoSwitchBtn)demoSwitchBtn.onclick=enterDemoBrowse;
 if(window.HR_CONFIG?.DEMO_BROWSE===true&&new URLSearchParams(location.search).get("demo")==="1")enterDemoBrowse();
