@@ -355,7 +355,31 @@ function openForm(key,row){
  await saveRow(key,obj,true);closeModal();render()};
 }
 function closeModal(){$("#modal").classList.add("hidden")}
+
+// ===== منع تكرار الموظفين وكشف/دمج المكرر =====
+function normEmpDigits(v){return String(v??"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d))}
+function normEmpKey(field,v){let s=normEmpDigits(v).trim().toLowerCase().replace(/[\s\-()]/g,"");if(!s)return "";if(field==="mobile"){s=s.replace(/^\+/,"");if(/^9665\d{8}$/.test(s))s="0"+s.slice(3);else if(/^009665\d{8}$/.test(s))s="0"+s.slice(5);else if(/^5\d{8}$/.test(s))s="0"+s}if(field==="national_id"||field==="employee_no")s=s.replace(/[^0-9a-z]/g,"");return s}
+const EMP_DUP_FIELDS=[["employee_no","الرقم الوظيفي"],["national_id","رقم الهوية/الإقامة"],["mobile","رقم الجوال"]];
+function findDuplicateEmployee(obj,pool){const others=(pool||state.data.employees||[]).filter(e=>String(e.id)!==String(obj.id||""));for(const [f,label] of EMP_DUP_FIELDS){const k=normEmpKey(f,obj[f]);if(!k)continue;const hit=others.find(e=>normEmpKey(f,e[f])===k);if(hit)return{field:f,label,hit}}return null}
+function assertNoDuplicateEmployee(obj,pool){const d=findDuplicateEmployee(obj,pool);if(d)throw new Error(d.label+" مكرر: مسجل بالفعل للموظف «"+(d.hit.name_ar||"")+"»"+(d.hit.employee_no?" (الرقم الوظيفي "+d.hit.employee_no+")":"")+" — عدّل السجل الموجود بدل إنشاء نسخة جديدة")}
+function empCompleteness(e){return Object.keys(e).filter(k=>!["id","deleted_at"].includes(k)&&e[k]!==""&&e[k]!=null&&String(e[k]).trim()!=="").length}
+function localDuplicateGroups(){const emps=state.data.employees||[],parent={};emps.forEach(e=>parent[e.id]=e.id);const find=x=>{while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x]}return x};const union=(a,b)=>{a=find(a);b=find(b);if(a!==b)parent[b]=a};EMP_DUP_FIELDS.forEach(([f])=>{const seen={};emps.forEach(e=>{const k=normEmpKey(f,e[f]);if(!k)return;if(seen[k])union(seen[k],e.id);else seen[k]=e.id})});const groups={};emps.forEach(e=>{(groups[find(e.id)]=groups[find(e.id)]||[]).push(e)});return Object.values(groups).filter(g=>g.length>1).map(g=>{const sorted=g.slice().sort((a,b)=>empCompleteness(b)-empCompleteness(a));const reasons=EMP_DUP_FIELDS.filter(([f])=>{const vals={};g.forEach(e=>{const k=normEmpKey(f,e[f]);if(k)vals[k]=(vals[k]||0)+1});return Object.values(vals).some(n=>n>1)}).map(x=>x[1]);return{ids:sorted.map(e=>e.id),keeper_id:sorted[0].id,reasons,employees:sorted.map(e=>({...e,completeness:empCompleteness(e)}))}})}
+async function openDuplicateEmployees(){
+ if(state.user?.role!=="admin"){toast("أداة المكرر لمدير النظام فقط");return}
+ let groups;
+ try{groups=apiMode()?(await api("duplicateEmployees",{})).groups:localDuplicateGroups()}catch(err){toast(err.message);return}
+ $("#modalTitle").textContent="كشف الموظفين المكررين";
+ $("#modalBody").innerHTML=groups.length?`<p class="muted">وجدنا ${groups.length} مجموعة مكررة. الدمج يُبقي على السجل الأكمل، ويملأ بياناته الناقصة من النسخ، وينقل السجلات المرتبطة إليه، ثم يحذف النسخ حذفًا ناعمًا مسجلًا في التدقيق. يُفضّل تنزيل نسخة احتياطية أولًا.</p>`+groups.map((g,gi)=>`<div class="card" style="margin-bottom:1rem"><div class="toolbar"><b>مجموعة ${gi+1}: ${g.employees.length} نسخ</b><span class="badge red">سبب التكرار: ${esc(g.reasons.join(" + "))}</span><div class="spacer"></div><button class="btn danger" data-merge-dup="${gi}">دمج والإبقاء على الأكمل</button></div><div class="table-wrap"><table><thead><tr><th>يبقى؟</th><th>الرقم الوظيفي</th><th>الاسم</th><th>الهوية</th><th>الجوال</th><th>القسم</th><th>اكتمال البيانات</th></tr></thead><tbody>${g.employees.map(e=>`<tr><td>${e.id===g.keeper_id?'<span class="badge gold">الأكمل — يبقى</span>':'<span class="badge red">تُدمج وتُحذف ناعمًا</span>'}</td><td>${esc(e.employee_no||"—")}</td><td>${esc(e.name_ar||"—")}</td><td dir="ltr">${esc(e.national_id||"—")}</td><td dir="ltr">${esc(e.mobile||"—")}</td><td>${esc(e.department||"—")}</td><td>${e.completeness} حقل</td></tr>`).join("")}</tbody></table></div></div>`).join(""):`<div class="empty">لا يوجد موظفون مكررون بالرقم الوظيفي أو الهوية أو الجوال ✅</div>`;
+ $("#modal").classList.remove("hidden");
+ $$("[data-merge-dup]").forEach(b=>b.onclick=async()=>{const g=groups[Number(b.dataset.mergeDup)];if(!confirm("دمج "+g.employees.length+" نسخ والإبقاء على الأكمل؟\nالسجلات المرتبطة ستُنقل إليه والنسخ تُحذف حذفًا ناعمًا."))return;try{
+   if(apiMode()){const r=await api("mergeDuplicateEmployees",{ids:g.ids});toast("تم الدمج: أُبقي على سجل واحد وحُذفت "+r.merged+" نسخة ونُقل "+r.moved_records+" سجل مرتبط");const data=await api("bootstrap",{});state.data=data}
+   else{const recs=g.ids.map(id=>(state.data.employees||[]).find(e=>e.id===id)).filter(Boolean).sort((a,b)=>empCompleteness(b)-empCompleteness(a));const keeper=recs[0];recs.slice(1).forEach(d=>{Object.keys(d).forEach(k=>{if((keeper[k]===""||keeper[k]==null)&&d[k]&&k!=="id")keeper[k]=d[k]});Object.values(state.data).forEach(rows=>{if(Array.isArray(rows))rows.forEach(r=>{if(r.employee_id===d.id)r.employee_id=keeper.id})})});state.data.employees=(state.data.employees||[]).filter(e=>e.id===keeper.id||!g.ids.includes(e.id));audit("دمج موظفين مكررين","ملفات العاملين",keeper.id,(recs.length-1)+" نسخة");saveDemo();toast("تم الدمج محليًا")}
+   closeModal();render();
+ }catch(err){toast(err.message)}});
+}
+
 async function saveRow(key,obj,notify=true){
+ if(key==="employees")assertNoDuplicateEmployee(obj);
  if(state.demoBrowse)throw new Error("النسخة التجريبية للتصفح فقط");
  if(apiMode()){const saved=await api("save",{collection:key,row:obj});obj=saved}
  const arr=state.data[key]=state.data[key]||[],i=arr.findIndex(r=>r.id===obj.id);if(i>=0)arr[i]=obj;else arr.unshift(obj);
@@ -478,21 +502,21 @@ function openEmployeeImport(rows,fileName){
  <div class="mapping-wrap"><table><thead><tr><th>عمود الملف</th><th>أول قيمة</th><th>حقل المنصة</th></tr></thead><tbody>
  ${headers.map((h,i)=>`<tr><td><b>${esc(h)}</b></td><td>${esc(rows[0][h])}</td><td><select data-map="${i}"><option value="">تجاهل</option>${fields.map(f=>`<option value="${f.key}" ${autoMap(h)===f.key?"selected":""}>${esc(f.label)}</option>`).join("")}</select></td></tr>`).join("")}
  </tbody></table></div>
- <div class="form-grid" style="margin-top:1rem"><label>عند تكرار الرقم الوظيفي أو الهوية<select id="dupMode"><option value="skip">تخطي المكرر</option><option value="update">تحديث الموجود</option></select></label></div>
+ <div class="form-grid" style="margin-top:1rem"><label>عند تكرار الرقم الوظيفي أو الهوية أو الجوال<select id="dupMode"><option value="skip">تخطي المكرر</option><option value="update">تحديث الموجود</option></select></label></div>
  <div class="form-actions"><button class="btn" id="importBackup">نسخة احتياطية أولًا</button><button class="btn primary" id="confirmImport">استيراد الموظفين</button><button class="btn" id="cancelImport">إلغاء</button></div>`;
  $("#modal").classList.remove("hidden");
  $("#cancelImport").onclick=closeModal;$("#importBackup").onclick=downloadBackup;
  $("#confirmImport").onclick=async()=>{
   const mapping=headers.map((h,i)=>[h,$('[data-map="'+i+'"]').value]).filter(x=>x[1]);
   if(!mapping.some(x=>x[1]==="name_ar")){toast("لازم مطابقة عمود الاسم بالعربية");return}
-  let ok=0,skip=0,err=0;const dup=$("#dupMode").value;
+  let ok=0,skip=0,err=0;const dup=$("#dupMode").value;const seenInFile=new Set();
   for(const r of rows){
    const obj={branch:"الفرع الرئيسي",employment_status:"نشط",is_demo:"لا"};
    mapping.forEach(([h,k])=>{let v=r[h];const f=fields.find(x=>x.key===k);if(f?.type==="date")v=excelDate(v);if(f&&(f.type==="money"||f.type==="number"))v=Number(String(v??"").replace(/[^0-9.\-]/g,"")||0);obj[k]=typeof v==="string"?v.trim():v});
    if(!obj.name_ar){skip++;continue}
    if(!obj.is_saudi)obj.is_saudi=/سعود/.test(obj.nationality||"")?"نعم":"لا";
    if(obj.iban_last4)obj.iban_last4=String(obj.iban_last4).replace(/\s/g,"").slice(-4);
-   const existing=(state.data.employees||[]).find(e=>(obj.employee_no&&String(e.employee_no)===String(obj.employee_no))||(obj.national_id&&String(e.national_id)===String(obj.national_id)));
+   const fileKeys=EMP_DUP_FIELDS.map(([f])=>normEmpKey(f,obj[f])?f+":"+normEmpKey(f,obj[f]):"").filter(Boolean);const dupInFile=fileKeys.some(k=>seenInFile.has(k));fileKeys.forEach(k=>seenInFile.add(k));const existing=findDuplicateEmployee(obj)?.hit;if(dupInFile&&!existing&&dup==="skip"){skip++;continue}
    if(existing&&dup==="skip"){skip++;continue}
    obj.id=existing?existing.id:uid("emp");
    try{await saveRow("employees",{...(existing||{}),...obj},false);ok++}catch(e){err++}
@@ -530,7 +554,7 @@ function renderUsers(){
  if(state.user.role!=="admin"){$("#content").innerHTML=`<div class="card empty">قسم مديري النظام والصلاحيات للمدير فقط.</div>`;return}
  const rows=filteredRows("users"),audits=(state.data.audit||[]).slice(0,12);
  const identity=currentIdentity();
- $("#content").innerHTML=`<div class="card" style="margin-bottom:1rem"><h3>💾 النسخة الاحتياطية لقاعدة البيانات</h3><p class="muted">لمدير النظام فقط: تنزيل نسخة كاملة من كل أوراق قاعدة البيانات شاملة السجلات المحذوفة ناعمًا، دون تجزئات كلمات المرور أو الجلسات. الملف حساس (عاملون ورواتب) فاحفظه في مكان آمن ولا ترسله لأحد. تُسجَّل كل عملية تنزيل في سجل التدقيق.</p><div class="toolbar"><button class="btn primary" id="dbBackupJsonBtn">⬇ نسخة JSON كاملة</button><button class="btn" id="dbBackupExcelBtn">⬇ نسخة Excel كاملة</button></div></div><div class="card identity-card" style="margin-bottom:1rem"><h3>🏢 إعدادات الشركة والهوية</h3>
+ $("#content").innerHTML=`<div class="card" style="margin-bottom:1rem"><h3>👥 الموظفون المكررون</h3><p class="muted">لمدير النظام فقط: كشف النسخ المكررة بالرقم الوظيفي أو الهوية أو الجوال ودمجها مع الإبقاء على السجل الأكمل ونقل السجلات المرتبطة وحذف النسخ حذفًا ناعمًا مسجلًا في التدقيق.</p><div class="toolbar"><button class="btn primary" id="dupEmployeesBtn">🔍 فحص الموظفين المكررين</button></div></div><div class="card" style="margin-bottom:1rem"><h3>💾 النسخة الاحتياطية لقاعدة البيانات</h3><p class="muted">لمدير النظام فقط: تنزيل نسخة كاملة من كل أوراق قاعدة البيانات شاملة السجلات المحذوفة ناعمًا، دون تجزئات كلمات المرور أو الجلسات. الملف حساس (عاملون ورواتب) فاحفظه في مكان آمن ولا ترسله لأحد. تُسجَّل كل عملية تنزيل في سجل التدقيق.</p><div class="toolbar"><button class="btn primary" id="dbBackupJsonBtn">⬇ نسخة JSON كاملة</button><button class="btn" id="dbBackupExcelBtn">⬇ نسخة Excel كاملة</button></div></div><div class="card identity-card" style="margin-bottom:1rem"><h3>🏢 إعدادات الشركة والهوية</h3>
  <p class="muted">هذه الإعدادات تجعل النسخة صالحة لأي شركة: تنعكس على صفحة الدخول والقائمة والطباعة والبروشور ورسائل واتساب. تُحفظ في إعدادات الخادم وفي هذا المتصفح لتظهر قبل تسجيل الدخول.</p>
  <div class="identity-layout">
   <div class="identity-preview"><div class="school-logo identity-logo"><span class="school-logo-img" role="img" aria-label="شعار الشركة"></span></div><b data-company-name>${esc(identity.name)}</b><span data-company-slogan>${esc(identity.slogan)}</span><span class="muted" data-company-contact>${esc(identityContactText(identity))}</span></div>
@@ -561,7 +585,7 @@ function renderUsers(){
  <div class="card" style="margin-top:1rem"><h3>🧾 آخر نشاط في سجل التدقيق</h3>${audits.length?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>القسم</th><th>التفاصيل</th></tr></thead><tbody>${audits.map(a=>`<tr><td>${esc(a.created_at||"")}</td><td>${esc(a.username||"")}</td><td>${esc(a.action||"")}</td><td>${esc(a.entity||"")}</td><td>${esc(String(a.details||"").slice(0,140))}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">لا نشاط مسجل بعد.</div>`}</div>`;
  const s=$("#searchInput");s.oninput=e=>{state.search=e.target.value;const pos=e.target.selectionStart;renderUsers();const n=$("#searchInput");n.focus();n.setSelectionRange(pos,pos)};
  $("#exportBtn").onclick=()=>exportCSV("users",rows.map(u=>({...u,role:ROLE_LABELS[u.role]||u.role,permissions:permSummary(u)})));
- const dbJ=$("#dbBackupJsonBtn");if(dbJ)dbJ.onclick=()=>downloadAdminBackup("json");const dbX=$("#dbBackupExcelBtn");if(dbX)dbX.onclick=()=>downloadAdminBackup("excel");
+ const dupB=$("#dupEmployeesBtn");if(dupB)dupB.onclick=openDuplicateEmployees;const dbJ=$("#dbBackupJsonBtn");if(dbJ)dbJ.onclick=()=>downloadAdminBackup("json");const dbX=$("#dbBackupExcelBtn");if(dbX)dbX.onclick=()=>downloadAdminBackup("excel");
  $("#addUserBtn").onclick=()=>openUserForm(null);
  let uploadedLogo=identity.logo&&identity.logo.startsWith("data:")?identity.logo:"";
  $("#identityLogoFile").onchange=e=>{
