@@ -56,14 +56,14 @@ const READ_ONLY_ROLES=["viewer"];
 const ROLE_LABELS={admin:"مدير نظام",hr:"شؤون عاملين",payroll:"رواتب",manager:"مدير قسم",viewer:"مشاهد",employee:"موظف"};
 const PERM_MODULES=Object.keys(MODULES).filter(k=>!["dashboard","about"].includes(k));
 function parsePerms(v){if(!v)return null;if(typeof v==="object")return v;try{const o=JSON.parse(v);return o&&typeof o==="object"?o:null}catch(e){return null}}
-function defaultPerms(role){const o={};(ROLE_MODULES[role]||[]).forEach(m=>{if(m!=="dashboard"&&m!=="about")o[m]=(role==="viewer"||m==="audit")?"view":"edit"});return o}
+function defaultPerms(role){const o={};(ROLE_MODULES[role]||[]).forEach(m=>{if(m!=="dashboard"&&m!=="about")o[m]=(role==="viewer"||role==="employee"||m==="audit")?"view":"edit"});return o}
 function userPerms(u=state.user){if(!u)return{};if(u.role==="admin"){const o={};PERM_MODULES.forEach(m=>o[m]="edit");return o}return parsePerms(u.permissions)||defaultPerms(u.role)}
 let state={user:null,module:"dashboard",data:{},search:"",statusFilter:"",token:localStorage.getItem("hr_token")||sessionStorage.getItem("hr_token")||"",demoBrowse:false};
 const DEMO_OPEN_MODULES=["dashboard","employees","alerts","reports","about","my_account","mailbox","employee_requests","custody","employee_movements"];
 const apiMode=()=>Boolean(window.HR_CONFIG?.API_URL);const demoMode=()=>!apiMode()&&window.HR_CONFIG?.DEMO_MODE===true;
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.remove("hidden");setTimeout(()=>t.classList.add("hidden"),3600)}
 function empName(id){const e=(state.data.employees||[]).find(x=>x.id===id);return e?e.name_ar:"—"}
-function canEdit(m){if(!state.user||state.demoBrowse)return false;if(state.user.role==="employee")return ["mailbox","employee_requests","leaves"].includes(m);if(state.user.role==="admin")return true;if(m==="users"||m==="audit"||m==="settings")return false;if(m)return userPerms()[m]==="edit";return Object.values(userPerms()).includes("edit")}
+function canEdit(m){if(!state.user||state.demoBrowse)return false;if(state.user.role==="employee")return false;if(state.user.role==="admin")return true;if(m==="users"||m==="audit"||m==="settings")return false;if(m)return userPerms()[m]==="edit";return Object.values(userPerms()).includes("edit")}
 function canModule(m){if(!state.user)return false;if(state.demoBrowse)return DEMO_OPEN_MODULES.includes(m);if(m==="dashboard"||m==="about")return true;if(m==="users")return state.user.role==="admin";if(state.user.role==="admin")return true;return Boolean(userPerms()[m])}
 
 /* ===== هوية الشركة القابلة للتخصيص (النسخة المفتوحة) =====
@@ -550,6 +550,57 @@ async function generatePayroll(){
 }
 
 function permSummary(u){if(u.role==="admin")return "كل الأقسام: عرض وتعديل";const p=parsePerms(u.permissions)||defaultPerms(u.role),e=Object.values(p).filter(v=>v==="edit").length,v=Object.values(p).filter(v=>v==="view").length;return e+" تعديل • "+v+" عرض فقط"}
+
+let lastGeneratedPins={};
+function empAccountUser(empId){return (state.data.users||[]).find(u=>u.role==="employee"&&String(u.employee_id)===String(empId))}
+function genPin(){const a=new Uint32Array(1);crypto.getRandomValues(a);return String(100000+(a[0]%900000))}
+async function generateEmployeeAccounts(){
+ if(!confirm("توليد حساب اطلاع فقط لكل موظف نشط ليس له حساب، برقم سري مولّد؟ ستظهر الأرقام مرة واحدة للبطاقات والواتساب."))return;
+ try{
+  let created=[];
+  if(apiMode()){const r=await api("generateEmployeeAccounts",{});created=r.created||[];const boot=await api("bootstrap",{});state.data=boot.data||boot}
+  else{const users=state.data.users=state.data.users||[];(state.data.employees||[]).filter(e=>e.employment_status==="نشط"&&!empAccountUser(e.id)).forEach(e=>{let username=String(e.employee_no||e.national_id||e.mobile||e.id).trim();if(users.some(u=>u.username.toLowerCase()===username.toLowerCase()))username=username+"-"+String(e.id).slice(-4);const pin=genPin();const u={id:uid("usr"),username,display_name:e.name_ar,role:"employee",employee_id:e.id,branch_scope:e.branch||"الكل",department_scope:e.department||"الكل",permissions:JSON.stringify(defaultPerms("employee")),last_login_at:"",status:"نشط",demo_password:pin};users.unshift(u);created.push({user_id:u.id,employee_id:e.id,username,pin,name:e.name_ar})});saveDemo()}
+  created.forEach(c=>lastGeneratedPins[c.user_id]=c.pin);
+  toast(created.length?"تم توليد "+created.length+" حساب موظف":"كل الموظفين النشطين لديهم حسابات");
+  render();if(created.length)printEmployeeCards(created.map(c=>c.user_id));
+ }catch(err){toast(err.message)}
+}
+async function resetEmployeePin(userId){
+ const u=(state.data.users||[]).find(x=>x.id===userId);if(!u)return;
+ if(!confirm("توليد رقم سري جديد للموظف "+(u.display_name||u.username)+"؟ سيتوقف الرقم القديم فورًا."))return;
+ try{let pin;if(apiMode()){const r=await api("resetEmployeePin",{id:userId});pin=r.pin}else{pin=genPin();u.demo_password=pin;saveDemo()}
+ lastGeneratedPins[userId]=pin;toast("الرقم السري الجديد: "+pin+" — أرسله واتساب أو اطبع البطاقة الآن");render()}catch(err){toast(err.message)}
+}
+function employeeLoginMessage(u,pin){
+ const e=(state.data.employees||[]).find(x=>x.id===u.employee_id)||{};
+ const contacts=String((state.data.settings||[]).find(x=>x.key==="hr_contacts")?.value||"").trim();
+ return "السلام عليكم "+(e.name_ar||u.display_name||"")+"\nبيانات دخولك لنظام شؤون العاملين (اطلاع على بياناتك فقط):\nاسم المستخدم: "+u.username+"\nالرقم السري: "+pin+"\nيمكنك الدخول أيضًا برقم الهوية أو رقم الجوال مع الرقم السري.\nالرابط: "+location.origin+location.pathname+(contacts?"\nلأي مشكلة تواصل مع شؤون العاملين:\n"+contacts:"")+"\nحافظ على الرقم السري ولا تشاركه مع أحد.";
+}
+async function sendEmployeeWhatsApp(userId){
+ const u=(state.data.users||[]).find(x=>x.id===userId);if(!u)return;
+ const sender=waSenderNumber();if(!sender){toast("لا يوجد رقم واتساب إرسال للشركة، لابد من إضافته أولًا من إعدادات الشركة قبل الإرسال");return}
+ const pin=lastGeneratedPins[userId];if(!pin){toast("الرقم السري لا يظهر إلا عند التوليد؛ اضغط «رقم سري جديد» أولًا ثم أرسل واتساب");return}
+ const e=(state.data.employees||[]).find(x=>x.id===u.employee_id)||{};
+ const mobile=String(e.mobile||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[\s\-()]/g,"");
+ const m=mobile.match(/^(?:\+?966|00966|0)?(5\d{8})$/);if(!m){toast("رقم جوال الموظف غير صحيح أو غير محفوظ");return}
+ const msg=employeeLoginMessage(u,pin);
+ try{await saveRow("whatsapp",{id:uid("wa"),employee_id:e.id||"",template:"بيانات دخول موظف",recipient_name:e.name_ar||u.display_name,mobile:"+966"+m[1],message:msg.replace(pin,"******"),status:"أُرسل يدويًا",sent_by:state.user.username,created_at:new Date().toLocaleString("ar-SA-u-nu-latn")},false)}catch(err){toast(err.message);return}
+ window.open("https://wa.me/966"+m[1]+"?text="+encodeURIComponent(msg),"_blank","noopener");
+ toast("افتح واتساب من حساب الشركة "+sender+" واضغط إرسال");
+}
+function printEmployeeCards(userIds){
+ const users=(state.data.users||[]).filter(u=>u.role==="employee"&&(!userIds||userIds.includes(u.id)));
+ if(!users.length){toast("لا توجد حسابات موظفين للطباعة");return}
+ const cards=users.map(u=>{const e=(state.data.employees||[]).find(x=>x.id===u.employee_id)||{};const pin=lastGeneratedPins[u.id]||"•••••• (ولّد رقمًا جديدًا لإظهاره)";return `<div style="border:2px solid #14532d;border-radius:12px;padding:14px;break-inside:avoid"><b>حساب موظف — اطلاع فقط</b><br>${esc(e.name_ar||u.display_name||"")}<br>القسم: ${esc(e.department||"—")}<br>اسم المستخدم: <b dir="ltr">${esc(u.username)}</b><br>الرقم السري: <b dir="ltr">${esc(pin)}</b><br><small>الدخول أيضًا برقم الهوية أو الجوال. لا تشارك الرقم السري.</small></div>`}).join("");
+ const w=window.open("","_blank");if(!w){toast("اسمح بالنوافذ المنبثقة لطباعة البطاقات");return}
+ w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>بطاقات حسابات الموظفين</title><style>body{font-family:Tahoma,Arial;padding:16px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}@media print{button{display:none}}</style></head><body><h2>بطاقات حسابات الموظفين</h2><button onclick="print()">طباعة</button><div class="grid">${cards}</div></body></html>`);w.document.close();
+}
+function hrContactsHtml(){
+ const raw=String((state.data.settings||[]).find(x=>x.key==="hr_contacts")?.value||"").trim();
+ if(!raw)return `<div class="card" style="margin-top:1rem"><h3>📞 التواصل مع شؤون العاملين</h3><p class="muted">حسابك للاطلاع فقط دون تعديل. إذا وجدت مشكلة في بياناتك تواصل مع شؤون العاملين.</p></div>`;
+ const rows=raw.split(/\n+/).map(line=>{const m=line.match(/(05\d{8}|\+?9665\d{8})/);const num=m?m[1].replace(/^\+?966/,"0"):"";const label=line.replace(/[:：]?\s*(05\d{8}|\+?9665\d{8})/,"").trim()||"شؤون العاملين";return num?`<p><b>${esc(label)}</b> <span dir="ltr">${esc(num)}</span> <a class="btn small" href="tel:${esc(num)}">اتصال</a> <a class="btn small" target="_blank" rel="noopener" href="https://wa.me/966${esc(num.slice(1))}">واتساب</a></p>`:`<p>${esc(line)}</p>`}).join("");
+ return `<div class="card" style="margin-top:1rem"><h3>📞 التواصل مع شؤون العاملين</h3><p class="muted">حسابك للاطلاع فقط دون تعديل. إذا وجدت مشكلة في بياناتك تواصل معنا:</p>${rows}</div>`;
+}
 function renderUsers(){
  if(state.user.role!=="admin"){$("#content").innerHTML=`<div class="card empty">قسم مديري النظام والصلاحيات للمدير فقط.</div>`;return}
  const rows=filteredRows("users"),audits=(state.data.audit||[]).slice(0,12);
@@ -579,7 +630,7 @@ function renderUsers(){
  <div class="card" style="margin-top:1rem"><div class="toolbar"><b>${rows.length} مستخدم</b><span class="muted">الأدوار: مدير نظام، شؤون عاملين، رواتب، مدير قسم، مشاهد — والصلاحيات التفصيلية لكل قسم عرض/تعديل/منع، مع نطاق فرع وقسم.</span></div>
  ${rows.length?`<div class="table-wrap"><table><thead><tr><th>المستخدم</th><th>الاسم</th><th>الدور</th><th>النطاق</th><th>الصلاحيات</th><th>آخر دخول</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
  ${rows.map(u=>`<tr><td><b dir="ltr">${esc(u.username)}</b>${u.id===state.user.id?' <span class="badge gold">أنت</span>':""}</td><td>${esc(u.display_name||"—")}</td><td><span class="badge ${u.role==="admin"?"gold":"blue"}">${esc(ROLE_LABELS[u.role]||u.role)}</span></td><td>${esc(u.branch_scope||"الكل")} / ${esc(u.department_scope||"الكل")}</td><td>${esc(permSummary(u))}</td><td>${esc(u.last_login_at||"لم يدخل بعد")}</td><td>${valueHtml("users",{key:"status"},u)}</td>
- <td><div class="actions"><button class="btn small" data-user-edit="${esc(u.id)}">تعديل والصلاحيات</button><button class="btn small" data-user-reset="${esc(u.id)}">إعادة كلمة المرور</button><button class="btn small" data-user-toggle="${esc(u.id)}">${u.status==="نشط"?"إيقاف":"تفعيل"}</button><button class="btn small danger" data-user-delete="${esc(u.id)}">حذف</button></div></td></tr>`).join("")}
+ <td><div class="actions"><button class="btn small" data-user-edit="${esc(u.id)}">تعديل والصلاحيات</button><button class="btn small" data-user-reset="${esc(u.id)}">إعادة كلمة المرور</button><button class="btn small" data-user-toggle="${esc(u.id)}">${u.status==="نشط"?"إيقاف":"تفعيل"}</button>${u.role==="employee"?`<button class="btn small" data-emp-pin="${esc(u.id)}">🔢 رقم سري جديد</button><button class="btn small" data-emp-wa="${esc(u.id)}">💬 واتساب البيانات</button><button class="btn small" data-emp-card="${esc(u.id)}">🪪 بطاقة</button>`:""}<button class="btn small danger" data-user-delete="${esc(u.id)}">حذف</button></div></td></tr>`).join("")}
  </tbody></table></div>`:`<div class="empty">لا يوجد مستخدمون مطابقون.</div>`}
  <p class="muted">كلمات المرور 6 حروف على الأقل وتُحفظ مجزأة في الخادم فقط. إيقاف أو حذف أو تغيير دور/صلاحيات أي مستخدم ينهي جلساته. لا يمكن إيقاف أو حذف نفسك أو آخر مدير نظام نشط.</p></div>
  <div class="card" style="margin-top:1rem"><h3>🧾 آخر نشاط في سجل التدقيق</h3>${audits.length?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>القسم</th><th>التفاصيل</th></tr></thead><tbody>${audits.map(a=>`<tr><td>${esc(a.created_at||"")}</td><td>${esc(a.username||"")}</td><td>${esc(a.action||"")}</td><td>${esc(a.entity||"")}</td><td>${esc(String(a.details||"").slice(0,140))}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">لا نشاط مسجل بعد.</div>`}</div>`;
@@ -621,6 +672,12 @@ function renderUsers(){
  };
  $$("[data-user-edit]").forEach(b=>b.onclick=()=>openUserForm((state.data.users||[]).find(u=>u.id===b.dataset.userEdit)));
  $$("[data-user-reset]").forEach(b=>b.onclick=()=>resetUserPassword((state.data.users||[]).find(u=>u.id===b.dataset.userReset)));
+ const genBtn=$("#genEmpAccountsBtn");if(genBtn)genBtn.onclick=generateEmployeeAccounts;
+ const printBtn=$("#printEmpCardsBtn");if(printBtn)printBtn.onclick=()=>printEmployeeCards();
+ const saveContacts=$("#saveHrContacts");if(saveContacts)saveContacts.onclick=async()=>{const value=$("#hrContacts").value.trim();const old=(state.data.settings||[]).find(x=>x.key==="hr_contacts");try{await saveRow("settings",{id:old?.id||uid("set"),key:"hr_contacts",value,effective_from:today(),description:"أرقام شؤون العاملين للتواصل"},false);toast("تم حفظ أرقام شؤون العاملين");render()}catch(err){toast(err.message)}};
+ $$("[data-emp-pin]").forEach(b=>b.onclick=()=>resetEmployeePin(b.dataset.empPin));
+ $$("[data-emp-wa]").forEach(b=>b.onclick=()=>sendEmployeeWhatsApp(b.dataset.empWa));
+ $$("[data-emp-card]").forEach(b=>b.onclick=()=>printEmployeeCards([b.dataset.empCard]));
  $$("[data-user-toggle]").forEach(b=>b.onclick=()=>toggleUser((state.data.users||[]).find(u=>u.id===b.dataset.userToggle)));
  $$("[data-user-delete]").forEach(b=>b.onclick=()=>deleteUser((state.data.users||[]).find(u=>u.id===b.dataset.userDelete)));
 }
