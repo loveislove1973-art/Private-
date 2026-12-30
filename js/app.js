@@ -395,7 +395,38 @@ function parseCSV(text){
 }
 
 function downloadBlob(name,content,type){const blob=new Blob([content],{type}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
-function downloadBackup(){downloadBlob("hr-backup-"+today()+".json",JSON.stringify({company:companyName(),exported_at:new Date().toISOString(),data:state.data},null,2),"application/json;charset=utf-8");audit("نسخة احتياطية","الموظفون","","JSON قبل الحذف أو الاستيراد");toast("تم تنزيل النسخة الاحتياطية")}
+function xmlEsc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function backupToExcelXml(backup){
+ const used=new Set();let ws="";
+ Object.entries(backup.sheets||{}).forEach(([name,sh])=>{
+  let sn=String(name).replace(/[\\\/\?\*\[\]:]/g," ").slice(0,31)||"sheet";let base=sn,i=2;
+  while(used.has(sn.toLowerCase())){sn=(base.slice(0,28)+" "+i++).slice(0,31)}used.add(sn.toLowerCase());
+  const headers=sh.headers&&sh.headers.length?sh.headers:[...new Set((sh.rows||[]).flatMap(r=>Object.keys(r)))];
+  const cell=v=>{const n=typeof v==="number"&&isFinite(v);return `<Cell><Data ss:Type="${n?"Number":"String"}">${xmlEsc(v)}</Data></Cell>`};
+  ws+=`<Worksheet ss:Name="${xmlEsc(sn)}"><Table><Row>${headers.map(cell).join("")}</Row>${(sh.rows||[]).map(r=>`<Row>${headers.map(h=>cell(r[h])).join("")}</Row>`).join("")}</Table></Worksheet>`;
+ });
+ return `<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">${ws}</Workbook>`;
+}
+function localBackupPayload(){
+ const sheets={};Object.entries(state.data||{}).forEach(([k,rows])=>{const arr=Array.isArray(rows)?rows:[];sheets[k]={headers:[...new Set(arr.flatMap(r=>Object.keys(r||{})))],rows:arr}});
+ return {app:"نظام شؤون العاملين",backup_version:1,exported_at:new Date().toISOString(),exported_by:state.user?.username||"",sheet_count:Object.keys(sheets).length,total_rows:Object.values(sheets).reduce((a,s)=>a+s.rows.length,0),note:"نسخة محلية تجريبية من بيانات الواجهة الحالية",sheets};
+}
+async function downloadAdminBackup(format="json"){
+ if(state.user?.role!=="admin"){toast("النسخة الاحتياطية لقاعدة البيانات لمدير النظام فقط");return false}
+ if(state.demoBrowse){toast("النسخة الاحتياطية متاحة بعد التفعيل لمدير النظام");return false}
+ if(!confirm("تنزيل نسخة احتياطية كاملة من قاعدة البيانات؟\nالملف يحتوي بيانات حساسة للعاملين والرواتب، احفظه في مكان آمن ولا ترسله لأحد."))return false;
+ try{
+  toast("جارٍ تجهيز النسخة الاحتياطية…");
+  const backup=apiMode()?await api("adminBackup",{format}):localBackupPayload();
+  const stamp=today()+"-"+new Date().toTimeString().slice(0,5).replace(":","");
+  if(format==="excel")downloadBlob("hr-database-backup-"+stamp+".xls",backupToExcelXml(backup),"application/vnd.ms-excel;charset=utf-8");
+  else downloadBlob("hr-database-backup-"+stamp+".json",JSON.stringify(backup,null,2),"application/json;charset=utf-8");
+  audit("نسخة احتياطية لقاعدة البيانات","النظام","",format);
+  toast("تم تنزيل النسخة الاحتياطية: "+(backup.sheet_count||0)+" ورقة • "+(backup.total_rows||0)+" صف");return true;
+ }catch(err){toast(err.message||"تعذر تجهيز النسخة الاحتياطية");return false}
+}
+
+function downloadBackup(){return downloadAdminBackup("json")}
 function downloadEmployeeTemplate(){const fields=MODULES.employees.fields;downloadBlob("قالب-استيراد-الموظفين.csv","\ufeff"+fields.map(f=>f.label).join(",")+"\n"+fields.map(f=>f.key==="branch"?"الفرع الرئيسي":f.key==="employment_status"?"نشط":"").join(","),"text/csv;charset=utf-8");toast("تم تنزيل قالب الاستيراد")}
 function isDemoEmployee(e){return e.is_demo==="نعم"||e.is_demo===true||/^emp\d+$/.test(String(e.id||""))||String(e.notes||"").includes("بيانات تجريبية")}
 async function bulkDeleteEmployees(demoOnly){
@@ -405,7 +436,7 @@ async function bulkDeleteEmployees(demoOnly){
  const phrase=demoOnly?"احذف التجريبيين":"حذف الكل";
  const typed=prompt((demoOnly?"سيتم حذف ":"سيتم حذف كل ")+targets.length+" موظف وكل سجلاتهم المرتبطة.\nستنزل نسخة احتياطية JSON أولًا.\nللتأكيد اكتب: "+phrase);
  if(typed!==phrase){toast("ألغي الحذف");return}
- downloadBackup();
+ if(!(await downloadBackup())){toast("ألغي الحذف: لم تكتمل النسخة الاحتياطية");return}
  const ids=new Set(targets.map(e=>e.id));
  const related=["dependents","contracts","iqamas","work_permits","passports","gov_tasks","gosi","medical","attendance","leaves","overtime","payroll","loans","eosb","discipline","evaluations","documents","alerts"];
  try{
@@ -499,7 +530,7 @@ function renderUsers(){
  if(state.user.role!=="admin"){$("#content").innerHTML=`<div class="card empty">قسم مديري النظام والصلاحيات للمدير فقط.</div>`;return}
  const rows=filteredRows("users"),audits=(state.data.audit||[]).slice(0,12);
  const identity=currentIdentity();
- $("#content").innerHTML=`<div class="card identity-card" style="margin-bottom:1rem"><h3>🏢 إعدادات الشركة والهوية</h3>
+ $("#content").innerHTML=`<div class="card" style="margin-bottom:1rem"><h3>💾 النسخة الاحتياطية لقاعدة البيانات</h3><p class="muted">لمدير النظام فقط: تنزيل نسخة كاملة من كل أوراق قاعدة البيانات شاملة السجلات المحذوفة ناعمًا، دون تجزئات كلمات المرور أو الجلسات. الملف حساس (عاملون ورواتب) فاحفظه في مكان آمن ولا ترسله لأحد. تُسجَّل كل عملية تنزيل في سجل التدقيق.</p><div class="toolbar"><button class="btn primary" id="dbBackupJsonBtn">⬇ نسخة JSON كاملة</button><button class="btn" id="dbBackupExcelBtn">⬇ نسخة Excel كاملة</button></div></div><div class="card identity-card" style="margin-bottom:1rem"><h3>🏢 إعدادات الشركة والهوية</h3>
  <p class="muted">هذه الإعدادات تجعل النسخة صالحة لأي شركة: تنعكس على صفحة الدخول والقائمة والطباعة والبروشور ورسائل واتساب. تُحفظ في إعدادات الخادم وفي هذا المتصفح لتظهر قبل تسجيل الدخول.</p>
  <div class="identity-layout">
   <div class="identity-preview"><div class="school-logo identity-logo"><span class="school-logo-img" role="img" aria-label="شعار الشركة"></span></div><b data-company-name>${esc(identity.name)}</b><span data-company-slogan>${esc(identity.slogan)}</span><span class="muted" data-company-contact>${esc(identityContactText(identity))}</span></div>
@@ -530,6 +561,7 @@ function renderUsers(){
  <div class="card" style="margin-top:1rem"><h3>🧾 آخر نشاط في سجل التدقيق</h3>${audits.length?`<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>القسم</th><th>التفاصيل</th></tr></thead><tbody>${audits.map(a=>`<tr><td>${esc(a.created_at||"")}</td><td>${esc(a.username||"")}</td><td>${esc(a.action||"")}</td><td>${esc(a.entity||"")}</td><td>${esc(String(a.details||"").slice(0,140))}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">لا نشاط مسجل بعد.</div>`}</div>`;
  const s=$("#searchInput");s.oninput=e=>{state.search=e.target.value;const pos=e.target.selectionStart;renderUsers();const n=$("#searchInput");n.focus();n.setSelectionRange(pos,pos)};
  $("#exportBtn").onclick=()=>exportCSV("users",rows.map(u=>({...u,role:ROLE_LABELS[u.role]||u.role,permissions:permSummary(u)})));
+ const dbJ=$("#dbBackupJsonBtn");if(dbJ)dbJ.onclick=()=>downloadAdminBackup("json");const dbX=$("#dbBackupExcelBtn");if(dbX)dbX.onclick=()=>downloadAdminBackup("excel");
  $("#addUserBtn").onclick=()=>openUserForm(null);
  let uploadedLogo=identity.logo&&identity.logo.startsWith("data:")?identity.logo:"";
  $("#identityLogoFile").onchange=e=>{
